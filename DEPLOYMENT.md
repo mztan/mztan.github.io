@@ -37,7 +37,7 @@ Use a normal Git revert to roll back a published change. Do not force-push share
 
 - Standalone browser tests ask for the upstream identity where required and use their existing Google Forms flow.
 - The APK emits native telemetry with host-owned attribution. Primary tasks also send complete UXR results and feedback to their configured Forms in both environments. Both browser and APK flows ask once for an explicit web participant label, never a value derived from native identifiers. Native and Forms retries update only their own destination.
-- The APK defaults to production. In a compatible **debuggable** APK, launch with `--ez arcade_dev true` to open dev. Release APKs ignore that extra. Website navigation and native telemetry ports remain restricted to the selected environment for the Activity lifetime; use a fresh launch to switch. Dev continues emitting telemetry through the same sinks.
+- The APK defaults to production. In APK0.5.4 and later, launch with `--ez arcade_dev true` to open dev in debug or release builds. Older release APKs ignore that extra. Website navigation and native telemetry ports remain restricted to the selected environment for the Activity lifetime; use a fresh launch to switch. Dev continues emitting telemetry through the same sinks.
 - `arcade_debugger=true` is an independent APK boolean launch extra on a debuggable build, not a web query parameter or deployment environment. In the preflight implementation it previews the calibration screen and lets Calibrate skip it, without sending a calibration request. It does not disable telemetry. A connected Java debugger at Activity creation also enables that preview. The website cannot create that native opt-in.
 - Adding dev does not authorize APK deployment, release-channel publication, source landing or changing production defaults.
 
@@ -48,7 +48,7 @@ These require an APK containing the dev-selection implementation; older builds o
 ```bash
 # Dev with the ordinary Surface Keyboard readiness check.
 adb shell am start -S -n com.meta.surfaceinputsarcade/.SurfaceInputsArcadeActivity --ez arcade_dev true
-# Dev with calibration preview; Calibrate skips the real request.
+# Debuggable APK only: calibration preview; Calibrate skips the real request.
 adb shell am start -S -n com.meta.surfaceinputsarcade/.SurfaceInputsArcadeActivity --ez arcade_dev true --ez arcade_debugger true
 # Default production launch.
 adb shell am start -S -n com.meta.surfaceinputsarcade/.SurfaceInputsArcadeActivity
@@ -64,7 +64,7 @@ Run `node surface-inputs-dev/tests/generate-contract.js --check`, the dev confor
 
 ## Guided dogfood staging
 
-DEV now orders Targeting (six sets), Scrolling (six sets), Typing (twenty punctuation prompts), H&P (ten punctuation prompts), then Menu (two paths, 3 and 5 levels). Each task has feedback; only Menu finishes the run. Version-3 state restarts old v1/v2 links without deleting Files data or collector receipts. Existing H&P/Files Form entries stay unchanged; Menu uses its own parent-supplied registry entry and separate access/storage release check. Production stays at three stages. Client validation intercepts all network and does not prove physical APK or backend delivery.
+Both environments now order Targeting (six sets), Scrolling (six sets), Typing (twenty punctuation prompts), H&P (ten punctuation prompts), then Menu (two paths, 3 and 5 levels). Each task has feedback; only Menu finishes the run. Version-3 state restarts old three-task and Files-stage links without deleting saved data or collector receipts. H&P and Menu use the same task-specific Form destinations in DEV and PROD. New custom-task result stores and outboxes are environment-local; existing legacy feedback history and cleanup guards are retained without migration or automatic resubmission. Client validation intercepts all network and does not prove physical APK or backend delivery.
 
 The primary stages retain six Targeting sets, six Scrolling sets and 20 punctuation Typing prompts. Enter the web unixname once in either browser or APK mode; it fills the existing task fields and never supplies native attribution. The entered label is remembered in environment-scoped localStorage for returning visits on that browser/WebView, remains editable, and is removed when the field is cleared or site/app data is cleared. Active guided runs retain their participant snapshot; unavailable cache storage falls back to manual entry. Next/Finish respect independent Forms/native completion. DEV and Skip appear only under the exact dev path. [GUIDED_DOGFOOD.md](surface-inputs-dev/GUIDED_DOGFOOD.md) defines the collector and recovery behavior.
 

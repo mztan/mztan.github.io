@@ -8,7 +8,7 @@ function memory() {
     const data = new Map();
     return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, String(value)), removeItem: key => data.delete(key) };
 }
-function page(storage, { native = false, env = 'surface-inputs-dev', path = 'index.html', search = '', existing = '', state, storageAccessDenied = false } = {}) {
+function page(storage, { native = false, env = 'surface-inputs', path = 'index.html', search = '', existing = '', state, storageAccessDenied = false } = {}) {
     const e = environment(search);
     e.win.localStorage = storage;
     e.win.sessionStorage = state || memory();
@@ -39,7 +39,7 @@ test('entered unixname survives a fresh page and session in browser and APK mode
         assert.equal(first.input.value, '');
         first.input.value = '  cached-fixture  ';
         first.doc.getElementById('start-dogfooding').click();
-        assert.equal(storage.getItem('arcade-participant-v1:surface-inputs-dev'), 'cached-fixture');
+        assert.equal(storage.getItem('arcade-participant-v1:surface-inputs'), 'cached-fixture');
         const next = page(storage, { native });
         assert.equal(next.input.value, 'cached-fixture');
         assert.notEqual(next.input.readOnly, true);
@@ -51,7 +51,7 @@ test('entered unixname survives a fresh page and session in browser and APK mode
 
 test('direct primary task prefill updates input gates and editable changes replace or clear the cache', () => {
     const storage = memory();
-    storage.setItem('arcade-participant-v1:surface-inputs-dev', 'cached-fixture');
+    storage.setItem('arcade-participant-v1:surface-inputs', 'cached-fixture');
     const direct = page(storage, { path: 'touchpad/index.html', native: true });
     assert.equal(direct.input.value, 'cached-fixture');
     assert.equal(direct.inputEvents(), 1);
@@ -67,22 +67,22 @@ test('cache is environment scoped and does not override an explicit field value'
     const storage = memory();
     storage.setItem('arcade-participant-v1:surface-inputs-dev', 'dev-fixture');
     storage.setItem('arcade-participant-v1:surface-inputs', 'prod-fixture');
-    assert.equal(page(storage).input.value, 'dev-fixture');
-    assert.equal(page(storage, { env: 'surface-inputs' }).input.value, 'prod-fixture');
+    assert.equal(page(storage, { env: 'surface-inputs-dev' }).input.value, 'dev-fixture');
+    assert.equal(page(storage).input.value, 'prod-fixture');
     assert.equal(page(storage, { existing: 'explicit-fixture' }).input.value, 'explicit-fixture');
 });
 
 test('invalid or oversized cache content is never used; invalid edits remove stale identity', () => {
     for (const value of ['bad label', '<script>', 'x'.repeat(65)]) {
         const storage = memory();
-        storage.setItem('arcade-participant-v1:surface-inputs-dev', value);
+        storage.setItem('arcade-participant-v1:surface-inputs', value);
         assert.equal(page(storage).input.value, '');
     }
     const storage = memory();
     const e = page(storage);
     e.input.value = 'bad label';
     e.input.dispatchEvent({ type: 'input' });
-    assert.equal(storage.getItem('arcade-participant-v1:surface-inputs-dev'), null);
+    assert.equal(storage.getItem('arcade-participant-v1:surface-inputs'), null);
     e.doc.getElementById('start-dogfooding').click();
     assert.equal(e.destinations.length, 0);
 });
@@ -101,11 +101,11 @@ test('disabled or quota-limited localStorage never blocks explicitly entered par
 
 test('an in-flight guided run retains its participant rather than adopting another cached label', () => {
     const storage = memory(), state = memory();
-    storage.setItem('arcade-participant-v1:surface-inputs-dev', 'new-fixture');
-    state.setItem('arcade-dogfood-v1:surface-inputs-dev', JSON.stringify({ version: 1, id: 'df_fixture', stage: 0, participant: 'original-fixture', session: 'fixture', tasks: [{sets:0,phase:'idle'},{sets:0,phase:'idle'},{sets:0,phase:'idle'}] }));
+    storage.setItem('arcade-participant-v1:surface-inputs', 'new-fixture');
+    state.setItem('arcade-dogfood-v3:surface-inputs', JSON.stringify({ version: 3, id: 'df_fixture', stage: 0, participant: 'original-fixture', session: 'fixture', tasks: Array.from({length:5},()=>({sets:0,phase:'idle'})) }));
     const e = page(storage, { path: 'touchpad/index.html', search: '?dogfood=df_fixture', state });
     assert.equal(e.input.value, 'original-fixture');
     assert.equal(e.input.readOnly, true);
-    assert.equal(storage.getItem('arcade-participant-v1:surface-inputs-dev'), 'new-fixture');
+    assert.equal(storage.getItem('arcade-participant-v1:surface-inputs'), 'new-fixture');
     assert.equal(e.api.getState().participant, 'original-fixture');
 });

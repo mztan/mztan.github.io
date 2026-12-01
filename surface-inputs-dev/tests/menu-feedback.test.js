@@ -22,7 +22,7 @@ test('Menu feedback has the standard compact controls without delivery boilerpla
     for (const extra of ['completion-skip', 'completion-export', 'class="note"', '<a ', '(optional)', 'Request sent', 'Results and feedback are retained']) {
         assert.equal(modal.includes(extra), false, extra);
     }
-    assert.match(html, /post-task-feedback\.css\?v=menu-feedback-2/);
+    assert.match(html, /post-task-feedback\.css\?v=prod-promotion-1/);
 });
 
 test('Feedback stylesheet only extends selectors, preserving all existing shared declarations', () => {
@@ -33,5 +33,5 @@ test('Feedback stylesheet only extends selectors, preserving all existing shared
         .replaceAll(':is(#feedback-save, #completion-save)', '#feedback-save');
     assert.equal(normalized, baseline);
     const filesBaseline = execFileSync('git', ['show', '9b977d8e08ca6b7992b4c8d93d34c2c3881e9177:surface-inputs-dev/touchpad/files.html'], {encoding:'utf8'});
-    assert.equal(read('touchpad/files.html'), filesBaseline, 'Historical Files UI stays unchanged');
+    assert.equal(read('touchpad/files.html').replace(/\?v=[^"\s]+/g,''), filesBaseline.replace(/\?v=[^"\s]+/g,''), 'Historical Files UI stays unchanged apart from cache versions');
 });

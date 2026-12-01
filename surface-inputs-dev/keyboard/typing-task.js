@@ -19,7 +19,7 @@
     });
     function profile(location) {
         const params = new URLSearchParams(location.search);
-        return location.pathname.split('/')[1] === 'surface-inputs-dev' && params.get('task') === 'hunt-and-peck' ? HUNT_AND_PECK : null;
+        return ['surface-inputs-dev', 'surface-inputs'].includes(location.pathname.split('/')[1]) && params.get('task') === 'hunt-and-peck' ? HUNT_AND_PECK : null;
     }
     function apply(doc, task) {
         if (!task) return;

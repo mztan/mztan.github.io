@@ -76,7 +76,7 @@
         }
         function exportResponses() {
             const responses = local().list();
-            const data = JSON.stringify({feedback_version:1, environment:'development', responses}, null, 2);
+            const data = JSON.stringify({feedback_version:1, environment:win.location && win.location.pathname && win.location.pathname.split('/')[1] === 'surface-inputs' ? 'production' : 'development', responses}, null, 2);
             const blob = new win.Blob([data], {type:'application/json'});
             const url = win.URL.createObjectURL(blob);
             const link = doc.createElement('a');

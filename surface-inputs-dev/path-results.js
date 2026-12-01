@@ -58,7 +58,8 @@
     function create(win, taskId = TASK) {
         if (!Object.prototype.hasOwnProperty.call(PROFILES,taskId)) throw new Error('Unknown path-task results profile.');
         const profile = PROFILES[taskId];
-        const local = store(win.localStorage, profile.key), sdk = win.SurfaceInputsTransport;
+        const key = win.location && win.location.pathname && win.location.pathname.split('/')[1] === 'surface-inputs' ? profile.key.replace('surface-inputs-dev-', 'surface-inputs-') : profile.key;
+        const local = store(win.localStorage, key), sdk = win.SurfaceInputsTransport;
         if (!sdk) throw new Error('The '+profile.title+' telemetry SDK is unavailable. Reload before starting.');
         if (!win.SurfaceInputsFilesForms) throw new Error('The '+profile.title+' Forms adapter is unavailable. Reload before starting.');
         const forms = win.SurfaceInputsFilesForms.create(win, win.SurfaceInputsFilesFormsConfig, {task_id:taskId});
@@ -84,7 +85,7 @@
             forms.canBegin(participant);
             if (local.list().length >= LIMIT) throw new Error('Local results are full (' + LIMIT + '). Export before starting another task.');
             // Probe persistence before measurement; never fall back silently to unsaved results.
-            const probe = profile.key + ':probe';
+            const probe = key + ':probe';
             win.localStorage.setItem(probe, '1');
             win.localStorage.removeItem(probe);
             if (routeChosen && nativeStarted !== sdk.usesNative()) throw new Error('Delivery mode changed during '+profile.title+'. Reload before starting a new task.');
@@ -335,7 +336,7 @@
             }
             const input = doc.getElementById(participantId);
             if (!input) return;
-            const key = 'arcade-participant-v1:surface-inputs-dev';
+            const key = 'arcade-participant-v1:' + (win.location && win.location.pathname && win.location.pathname.split('/')[1] === 'surface-inputs' ? 'surface-inputs' : 'surface-inputs-dev');
             try {
                 const saved = win.localStorage.getItem(key);
                 if (win.SurfaceInputsFilesForms.labelValid(saved) && !input.value) input.value = saved;

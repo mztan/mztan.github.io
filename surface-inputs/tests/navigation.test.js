@@ -23,14 +23,14 @@ function page() {
     const head = new Element('head'), body = new Element('body');
     const find = (node, id) => node.id === id ? node : node.children.map(child => find(child, id)).find(Boolean);
     const doc = {
-        head, body, readyState: 'loading', currentScript: { src: 'https://mztan.github.io/surface-inputs-dev/task-navigation.js?v=home-1' },
+        head, body, readyState: 'loading', currentScript: { src: 'https://mztan.github.io/surface-inputs/task-navigation.js?v=home-1' },
         createElement: tag => new Element(tag),
         getElementById: id => find(head, id) || find(body, id) || null,
         addEventListener: (type, listener) => events.set(type, listener)
     };
     class CustomEvent { constructor(type, options) { this.type = type; this.detail = options.detail; } }
     const win = {
-        document: doc, location: { href: 'https://mztan.github.io/surface-inputs-dev/touchpad/index.html' },
+        document: doc, location: { href: 'https://mztan.github.io/surface-inputs/touchpad/index.html' },
         addEventListener: (type, listener) => windowEvents.set(type, listener),
         dispatchEvent: event => { if (windowEvents.has(event.type)) windowEvents.get(event.type)(event); },
         CustomEvent
@@ -38,28 +38,34 @@ function page() {
     return { win, doc, events, windowEvents, CustomEvent };
 }
 
-test('every tracked dev HTML subpage links the shared Home script in its own environment', () => {
-    const pages = execFileSync('git', ['ls-files', 'surface-inputs-dev'], { cwd: repo, encoding: 'utf8' })
-        .trim().split('\n').filter(file => file.endsWith('.html') && file !== 'surface-inputs-dev/index.html' && file !== 'surface-inputs-dev/thanks.html');
-    assert.equal(pages.length, 13);
+test('every tracked dev HTML subpage has environment-local Home navigation and shared native guards', () => {
+    const pages = execFileSync('git', ['ls-files', 'surface-inputs'], { cwd: repo, encoding: 'utf8' })
+        .trim().split('\n').filter(file => file.endsWith('.html') && file !== 'surface-inputs/index.html' && file !== 'surface-inputs/thanks.html');
+    assert.equal(pages.length, 15);
     const thanks=fs.readFileSync(path.join(root,'thanks.html'),'utf8');
     assert.match(thanks,/<a href="index.html">Return to main page<\/a>/);
     for (const file of pages) {
         const html = fs.readFileSync(path.join(repo, file), 'utf8');
         const scripts = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(match => match[1]);
-        const nav = scripts.find(src => src.includes('task-navigation.js'));
-        assert.ok(nav, file);
         const pageUrl = 'https://mztan.github.io/' + file;
-        const scriptUrl = new URL(nav, pageUrl).href;
-        assert.equal(mainPageUrl(scriptUrl, pageUrl), 'https://mztan.github.io/surface-inputs-dev/index.html');
+        if (file === 'surface-inputs/touchpad/files.html') {
+            assert.match(html, /<a class="back" href="\.\.\/index.html">Back to Arcade<\/a>/);
+            assert.equal(new URL('../index.html', pageUrl).href, 'https://mztan.github.io/surface-inputs/index.html');
+            assert(scripts.some(src => src.split(/[?#]/)[0] === '../path-results.js'));
+        } else {
+            const nav = scripts.find(src => src.includes('task-navigation.js'));
+            assert.ok(nav, file);
+            const scriptUrl = new URL(nav, pageUrl).href;
+            assert.equal(mainPageUrl(scriptUrl, pageUrl), 'https://mztan.github.io/surface-inputs/index.html');
+            assert.ok(fs.existsSync(path.resolve(path.dirname(path.join(repo, file)), nav.split('?')[0])), file);
+        }
         assert.ok(scripts.some(src => src.split(/[?#]/)[0].endsWith('/transport.js')), file);
         assert.ok(scripts.some(src => src.split(/[?#]/)[0].endsWith('/transport-ui.js')), file);
-        assert.ok(fs.existsSync(path.resolve(path.dirname(path.join(repo, file)), nav.split('?')[0])), file);
     }
 });
 
 test('shared Home URL remains environment-local if later promoted', () => {
-    for (const environment of ['surface-inputs-dev', 'surface-inputs']) {
+    for (const environment of ['surface-inputs', 'surface-inputs']) {
         assert.equal(mainPageUrl('https://mztan.github.io/' + environment + '/task-navigation.js?v=home-1',
             'https://mztan.github.io/' + environment + '/keyboard/'), 'https://mztan.github.io/' + environment + '/index.html');
     }
@@ -73,7 +79,7 @@ test('Home mounts outside forms once with accessible semantics and no page reflo
     assert.equal(nav.tagName, 'nav');
     assert.equal(nav.attrs['aria-label'], 'Page navigation');
     assert.equal(nav.children[0].textContent, '← Home');
-    assert.equal(nav.children[0].href, 'https://mztan.github.io/surface-inputs-dev/index.html');
+    assert.equal(nav.children[0].href, 'https://mztan.github.io/surface-inputs/index.html');
     const css = e.doc.getElementById('arcade-task-navigation-style').textContent;
     assert.match(css, /position:fixed;left:12px;bottom:12px/);
     assert.match(css, /min-height:44px/);
@@ -86,7 +92,7 @@ test('parser initialization waits for DOM while preserving its script URL', () =
     assert.equal(e.doc.body.children.length, 0);
     e.doc.currentScript = null;
     e.events.get('DOMContentLoaded')();
-    assert.equal(e.doc.body.children[0].children[0].href, 'https://mztan.github.io/surface-inputs-dev/index.html');
+    assert.equal(e.doc.body.children[0].children[0].href, 'https://mztan.github.io/surface-inputs/index.html');
 });
 
 test('existing native pending-observation guard blocks Home until acknowledgement', () => {
@@ -121,7 +127,7 @@ test('a short gutterless scroll page gets a reachable footer without moving its 
 
 test('main keyboard navigation is after the app in flow, not over dataset controls', () => {
     const e = page();
-    e.win.location.href = 'https://mztan.github.io/surface-inputs-dev/keyboard/';
+    e.win.location.href = 'https://mztan.github.io/surface-inputs/keyboard/';
     e.doc.querySelector = selector => selector === '.app-wrapper' ? {} : null;
     mount(e.win, e.doc.currentScript.src);
     assert.equal(e.doc.getElementById('arcade-task-navigation').attrs['data-layout'], 'flow');

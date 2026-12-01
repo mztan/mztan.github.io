@@ -1,8 +1,16 @@
 document.addEventListener('DOMContentLoaded', async function () {
+    const taskProfile = window.SurfaceInputsTypingTask ? window.SurfaceInputsTypingTask.profile(window.location) : null;
+    let huntPeck = null, huntPeckSetupError = '';
+    if (taskProfile) {
+        try {
+            if (!window.SurfaceInputsHuntPeckForms) throw new Error('Hunt-and-peck Forms adapter is unavailable. Reload before starting.');
+            huntPeck = window.SurfaceInputsHuntPeckForms.activate(window, taskProfile);
+        } catch (error) { huntPeckSetupError = error.message; }
+    }
     const transport = window.SurfaceInputsTransport;
     const capture = window.SurfaceInputsKeyboardCapture.createCapture(reason => {
         window.dispatchEvent(new CustomEvent('surface-inputs-transport-error', { detail: { reason } }));
-    }, () => transport.usesNative());
+    }, () => transport.usesNative() || !!taskProfile);
     const nativeBound = () => transport.usesNative();
     const winForms=()=>window.SurfaceInputsTaskUploads;
     function nativePromptId(index) {
@@ -17,6 +25,33 @@ document.addEventListener('DOMContentLoaded', async function () {
             'shortcuts': 'keyboard_shortcuts', 'arrows': 'keyboard_arrows' }[dataset];
     }
     let pendingNativeCompletion = null, keyboardTaskContext = null, pendingBrowserCompletion = null, browserResultRetained = true, stageForms = false;
+    let pendingHuntPeckCompletion = null;
+    function huntPeckCanBegin(start = false) {
+        if (!taskProfile) return true;
+        try {
+            if (!huntPeck) throw new Error(huntPeckSetupError || 'Hunt-and-peck Forms adapter is unavailable.');
+            const label = document.getElementById('unix-name').value;
+            if (start) keyboardTaskContext = huntPeck.begin(label);
+            else huntPeck.canBegin(label);
+            return true;
+        } catch (error) {
+            inputArea.disabled = true;
+            inputArea.placeholder = error.message;
+            return false;
+        }
+    }
+    function stageHuntPeckPrompt(prompt, finalText) {
+        if (!pendingHuntPeckCompletion) {
+            const observation = capture.complete(prompt, finalText);
+            pendingHuntPeckCompletion = {
+                id:transport.newObservationId(),context:keyboardTaskContext,
+                prompt_text:observation.prompt_text,input_event_stream:observation.input_event_stream,final_text:finalText,
+                result:nativeResultCopy(calculatePromptResult(false)),observation
+            };
+        }
+        huntPeck.stagePrompt(pendingHuntPeckCompletion);
+        return pendingHuntPeckCompletion;
+    }
     function nativeResultCopy(result){
         const identityKeys=new Set(['user_id','userId','participant_id','participantId','unixname','unix_name','session_id','sessionId','account_id','accountId','model_id','modelId']);
         const copy=value=>Array.isArray(value)?value.map(copy):(value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([key])=>!identityKeys.has(key)).map(([key,v])=>[key,copy(v)])):value);
@@ -25,17 +60,18 @@ document.addEventListener('DOMContentLoaded', async function () {
     function emitNativePrompt(prompt, finalText, elapsedMs, promptId, format, resultFactory) {
         if (!nativeBound()) return true;
         try {
+            if (taskProfile) transport.requireV2();
             if (!pendingNativeCompletion) {
-                const observation = capture.complete(prompt, finalText, format);
+                const observation = taskProfile ? pendingHuntPeckCompletion.observation : capture.complete(prompt, finalText, format);
                 const result = resultFactory();
                 if (!keyboardTaskContext) keyboardTaskContext = transport.newObservationId();
                 pendingNativeCompletion = {result, keyboard:Object.assign(observation, {
                     id:transport.newObservationId(), activity_id:nativeActivity(), prompt_id:promptId,
                     elapsed_ms:Math.max(0, Math.round(elapsedMs))
                 }), arcade:{id:transport.newObservationId(),task_id:nativeActivity(),event_name:'uxr_result',task_context_id:keyboardTaskContext,
-                    elapsed_ms:Math.max(0,Math.round(elapsedMs)),details:{details_version:1,result_schema:format?'keyboard_shortcut_result_v1':'keyboard_prompt_result_v1',result:nativeResultCopy(result)}}};
+                    elapsed_ms:Math.max(0,Math.round(elapsedMs)),details:{details_version:1,result_schema:format?'keyboard_shortcut_result_v1':'keyboard_prompt_result_v1',...(taskProfile?{task_profile:taskProfile.id,prescription:taskProfile.prescription}:{}),result:nativeResultCopy(result)}}};
             }
-            if(!pendingNativeCompletion.formsRetained&&winForms()){
+            if(!taskProfile&&!pendingNativeCompletion.formsRetained&&winForms()){
                 stageForms=true;browserResultRetained=false;
                 try{
                     if(!uxrModeEnabled&&!dfModeEnabled)submitPromptResultToGoogleForm(pendingNativeCompletion.result);
@@ -44,6 +80,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if(!browserResultRetained){inputArea.readOnly=true;return false;}
                 pendingNativeCompletion.formsRetained=true;winForms().commitResult('typing');
             }
+            if (taskProfile) huntPeck.stageNativePrompt(pendingHuntPeckCompletion.id,pendingNativeCompletion.keyboard,pendingNativeCompletion.arcade);
             transport.submitKeyboardWithResult(pendingNativeCompletion.keyboard,pendingNativeCompletion.arcade);
             inputArea.readOnly = false;
             return true;
@@ -54,6 +91,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
     }
     function getURLParameter(name) {
+        if (taskProfile && Object.prototype.hasOwnProperty.call(taskProfile.parameters, name)) return taskProfile.parameters[name];
         const urlParams = new URLSearchParams(window.location.search);
         return urlParams.get(name);
     }
@@ -80,7 +118,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     };
 
     // Number of prompts to use per test (default: 5)
-    let maxPromptsPerTest = 5;
+    let maxPromptsPerTest = taskProfile ? taskProfile.promptCount : 5;
 
     // Configuration for dataset-specific settings
     const datasetConfig = {
@@ -122,6 +160,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Function to get the selected dataset filename
     function getSelectedDatasetFile() {
+        if (taskProfile) return datasetConfig[taskProfile.dataset].file;
         const selectedDataset = document.querySelector('input[name="dataset"]:checked');
         if (!selectedDataset) {
             return datasetConfig['practice'].file; // Default fallback
@@ -135,6 +174,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     // 'keychord' (capture keyboard shortcuts). Datasets opt into 'keychord' via
     // datasetConfig.mode.
     function getSelectedDatasetMode() {
+        if (taskProfile) return 'text';
         const selectedDataset = document.querySelector('input[name="dataset"]:checked');
         const config = selectedDataset ? datasetConfig[selectedDataset.value] : null;
         return (config && config.mode) ? config.mode : 'text';
@@ -779,7 +819,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         flushDetailedLogs(); // download the per-prompt JSON (no-op if logging off)
         // BEGIN POST-TASK FEEDBACK HOOK
-        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete('typing', resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
+        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete(taskProfile ? 'hunt_peck' : 'typing', resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
         // END POST-TASK FEEDBACK HOOK
     }
 
@@ -1084,6 +1124,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Function to update the prompt count
     function updatePromptCount(newCount) {
+        if (taskProfile) newCount = taskProfile.promptCount;
         // Ensure the count is within valid range (1-20)
         newCount = Math.max(1, Math.min(100, newCount));
 
@@ -1391,7 +1432,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             // Disable input area until unix name is provided
             checkAndUpdateInputAreaState();
 
-            document.addEventListener('promptFinishedEvent', function (e) {
+            if (!taskProfile) document.addEventListener('promptFinishedEvent', function (e) {
                 submitPromptResultToDFGoogleForm(e.detail.message);
             });
         }
@@ -1444,6 +1485,17 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Function to check if input area should be disabled based on UXR/DF mode and user ID/unix name
     function checkAndUpdateInputAreaState() {
+        if (taskProfile) {
+            if (!huntPeckCanBegin()) return;
+            inputArea.disabled = false;
+            inputArea.placeholder = 'Start typing here...';
+            return;
+        }
+        if (taskProfile && nativeBound() && transport.getCapabilityState() !== 'v2') {
+            inputArea.disabled = true;
+            inputArea.placeholder = 'Hunt-and-peck typing requires v2 native telemetry. Wait/retry or upgrade the APK.';
+            return;
+        }
         if (nativeBound() && (!transport.isNative() || !winForms())) {
             inputArea.disabled = !transport.isNative();
             inputArea.placeholder = transport.isNative() ? 'Start typing here...' : 'Waiting for native telemetry ready reply...';
@@ -1546,6 +1598,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Apply URL parameter overrides after presets are applied
     applyURLParameterOverrides();
 
+    window.addEventListener('surface-inputs-capabilities', () => {
+        if (taskProfile) checkAndUpdateInputAreaState();
+    });
     window.addEventListener('surface-inputs-mode', () => {
         if (!testActive && promptResults.length === 0) checkAndUpdateInputAreaState();
     });
@@ -1600,14 +1655,16 @@ document.addEventListener('DOMContentLoaded', async function () {
     // unresolved ones (a 229 tap that produced no input event was a no-op).
     // Handle all input events in a single handler for better cross-browser compatibility
     inputArea.addEventListener('beforeinput', event => {
-        if (nativeBound()) capture.beforeInput(event, inputArea.value, inputArea.selectionStart, inputArea.selectionEnd);
+        if (taskProfile && !huntPeckCanBegin(true)) { event.preventDefault(); return; }
+        if (nativeBound() || taskProfile) capture.beforeInput(event, inputArea.value, inputArea.selectionStart, inputArea.selectionEnd);
     });
     inputArea.addEventListener('paste', event => {
-        if (nativeBound()) capture.paste(event, inputArea.value, inputArea.selectionStart, inputArea.selectionEnd);
+        if (nativeBound() || taskProfile) capture.paste(event, inputArea.value, inputArea.selectionStart, inputArea.selectionEnd);
     });
     inputArea.addEventListener('compositionstart', () => capture.compositionStart(inputArea.value));
     inputArea.addEventListener('compositionend', () => capture.compositionEnd(inputArea.value));
     inputArea.addEventListener('input', function (event) {
+        if (taskProfile && !huntPeckCanBegin(true)) return;
         capture.input(inputArea.value, event);
         if (!testActive) {
             startTest();
@@ -1701,7 +1758,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Handle key presses for Enter key
     inputArea.addEventListener('keydown', function (e) {
-        if ((pendingNativeCompletion && nativeBound()) || pendingBrowserCompletion) {
+        if (taskProfile && !pendingHuntPeckCompletion && !huntPeckCanBegin(true)) { e.preventDefault(); return; }
+        if ((pendingNativeCompletion && nativeBound()) || pendingBrowserCompletion || pendingHuntPeckCompletion) {
             e.preventDefault();
             if (e.key !== 'Enter') return;
         } else if (!capture.key(e)) return;
@@ -1791,15 +1849,28 @@ document.addEventListener('DOMContentLoaded', async function () {
             lengthErrorElement.style.display = 'none';
 
             // Enqueue the complete observation before any scoring/form event or advance.
-            if (!emitNativePrompt(promptText, typedText, endTime - startTime,
-                nativePromptId(getCurrentPromptOriginalIndex()), undefined, ()=>calculatePromptResult(false))) return;
+            if (taskProfile) {
+                try { stageHuntPeckPrompt(promptText, typedText); }
+                catch (error) {
+                    inputArea.readOnly = true;
+                    window.dispatchEvent(new CustomEvent('surface-inputs-transport-error', {detail:{reason:error.message}}));
+                    return;
+                }
+            }
+            if (!emitNativePrompt(promptText, typedText,
+                taskProfile ? pendingHuntPeckCompletion.result.timeSpentMs : endTime - startTime,
+                nativePromptId(getCurrentPromptOriginalIndex()), undefined,
+                ()=>taskProfile ? pendingHuntPeckCompletion.result : calculatePromptResult(false))) return;
 
             // Native retry uses the once-measured immutable result; browser scoring is unchanged.
-            const promptResult = nativeBound() ? pendingNativeCompletion.result : (pendingBrowserCompletion || calculatePromptResult());
-            if(!nativeBound()&&pendingBrowserCompletion){browserResultRetained=true;document.dispatchEvent(new CustomEvent('promptFinishedEvent',{detail:{message:promptResult}}));}
+            const promptResult = taskProfile ? pendingHuntPeckCompletion.result
+                : nativeBound() ? pendingNativeCompletion.result : (pendingBrowserCompletion || calculatePromptResult());
+            if (taskProfile) huntPeck.commitPrompt(pendingHuntPeckCompletion.id);
+            if(!taskProfile&&!nativeBound()&&pendingBrowserCompletion){browserResultRetained=true;document.dispatchEvent(new CustomEvent('promptFinishedEvent',{detail:{message:promptResult}}));}
             if(!nativeBound()&&!browserResultRetained){pendingBrowserCompletion=promptResult;inputArea.readOnly=true;if(window.SurfaceInputsDogfood)window.SurfaceInputsDogfood.show('Completed prompt is not saved. Keep the page open and press Enter to retry.');return;}
             pendingBrowserCompletion=null;inputArea.readOnly=false;
             pendingNativeCompletion = null;
+            pendingHuntPeckCompletion = null;
             promptResults.push(promptResult);
 
             // Detailed logging: accumulate per-prompt log, clear event buffer
@@ -1935,14 +2006,16 @@ document.addEventListener('DOMContentLoaded', async function () {
             results.style.display = 'block';
         }
         // BEGIN POST-TASK FEEDBACK HOOK
-        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete('typing', resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
+        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete(taskProfile ? 'hunt_peck' : 'typing', resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
         // END POST-TASK FEEDBACK HOOK
     }
 
     function resetTest() {
         pendingNativeCompletion = null;
         pendingBrowserCompletion = null;
-        keyboardTaskContext = nativeBound() ? transport.newObservationId() : null;
+        pendingHuntPeckCompletion = null;
+        if (huntPeck) huntPeck.reset();
+        keyboardTaskContext = taskProfile ? null : nativeBound() ? transport.newObservationId() : null;
         inputArea.readOnly = false;
         testActive = false;
 
@@ -1981,6 +2054,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
 
         // Focus the input area after reset
+        if (taskProfile) checkAndUpdateInputAreaState();
         inputArea.focus();
     }
 

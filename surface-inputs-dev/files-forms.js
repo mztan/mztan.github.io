@@ -49,7 +49,8 @@
         const task = options.task_id || 'stp_file_drag';
         if (!TASKS.includes(task)) throw new Error('Unsupported dedicated-Form task_id.');
         const taskConfig = config && config.forms ? config.forms[task] : config;
-        const key = task === 'stp_cascading_menu' ? 'surface-inputs-dev-menu-forms-v1' : task === 'stp_file_drag' ? KEY : KEY + ':' + task;
+        const existingKey = task === 'stp_cascading_menu' ? 'surface-inputs-dev-menu-forms-v1' : task === 'stp_file_drag' ? KEY : KEY + ':' + task;
+        const key = win.location && win.location.pathname && win.location.pathname.split('/')[1] === 'surface-inputs' ? existingKey.replace('surface-inputs-dev-', 'surface-inputs-') : existingKey;
         const storage = win.localStorage, inflight = new Map(), sent = new Set(), listeners = new Set();
         function list() {
             const value = JSON.parse(storage.getItem(key) || '[]');

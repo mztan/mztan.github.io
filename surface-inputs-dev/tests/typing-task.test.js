@@ -18,9 +18,10 @@ test('one DEV hunt-and-peck profile covers index or middle fingers and locks ten
     assert(Object.isFrozen(profile));
 });
 
-test('ordinary typing, production and jvision are not converted to hunt-and-peck', () => {
-    for (const pathname of ['/surface-inputs/keyboard/index.html', '/jvision/keyboard/index.html']) assert.equal(api.profile({...location, pathname}), null);
+test('ordinary typing, jvision and lookalike environment paths are not converted to hunt-and-peck', () => {
+    for (const pathname of ['/jvision/keyboard/index.html', '/surface-inputs-other/keyboard/index.html', '/surface-inputs-dev-other/keyboard/index.html']) assert.equal(api.profile({...location, pathname}), null);
     assert.equal(api.profile({...location, search: ''}), null);
+    assert.equal(api.profile({...location, pathname:'/surface-inputs/keyboard/index.html'}).promptCount, 10);
 });
 
 test('profile applies before the shared engine, keeps editable participant identity and hides only task settings', () => {
@@ -47,8 +48,8 @@ test('profile applies before the shared engine, keeps editable participant ident
 test('DEV page loads the preset before its engine and keeps the original capture/metrics implementation', () => {
     const html = fs.readFileSync(path.join(root, 'keyboard/index.html'), 'utf8');
     const engine = fs.readFileSync(path.join(root, 'keyboard/script.js'), 'utf8');
-    assert(html.indexOf('typing-task.js?v=hunt-peck-copy-4') < html.indexOf('script.js?v=five-stage-1'));
-    assert(html.indexOf('hunt-peck-forms.js?v=five-stage-1') < html.indexOf('script.js?v=five-stage-1'));
+    assert(html.indexOf('typing-task.js?v=prod-promotion-1') < html.indexOf('script.js?v=prod-promotion-1'));
+    assert(html.indexOf('hunt-peck-forms.js?v=prod-promotion-1') < html.indexOf('script.js?v=prod-promotion-1'));
     assert(engine.includes('if (taskProfile) transport.requireV2();'));
     assert(engine.includes("transport.getCapabilityState() !== 'v2'"));
     assert(engine.includes('if (taskProfile) newCount = taskProfile.promptCount;'));

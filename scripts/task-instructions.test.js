@@ -22,7 +22,7 @@ const cases = [
   {
     file: 'keyboard/index.html',
     opening: '<p class="instructions">',
-    text: 'For this task, copy the prompt as quickly as you can without sacrificing accuracy.' + (environment === 'surface-inputs-dev' ? ' Press Enter after each prompt.' : ''),
+    text: 'For this task, copy the prompt as quickly as you can without sacrificing accuracy. Press Enter after each prompt.',
   },
 ];
 
@@ -78,6 +78,6 @@ if (environment === 'surface-inputs-dev') {
     assert(rule);
     assert(!/font-size\s*:/.test(rule[1]));
     const html = fs.readFileSync(path.join(root, 'keyboard/index.html'), 'utf8');
-    assert(html.includes('typing-task.css?v=typing-instructions-5'));
+    assert(html.includes('typing-task.css?v=prod-promotion-1'));
   });
 }

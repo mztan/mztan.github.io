@@ -13,12 +13,13 @@
         if (!win.SurfaceInputsFilesForms) throw new Error('Dedicated Form dispatcher is unavailable.');
         const forms = win.SurfaceInputsFilesForms.create(win, win.SurfaceInputsFilesFormsConfig, {task_id:TASK});
         const sdk = win.SurfaceInputsTransport, storage = win.localStorage;
+        const key = win.location && win.location.pathname && win.location.pathname.split('/')[1] === 'surface-inputs' ? KEY.replace('surface-inputs-dev-', 'surface-inputs-') : KEY;
         const flow = win.SurfaceInputsDogfood;
         const guided = () => !!(flow && flow.isGuided());
         const active = () => !guided() || flow.active('hunt_peck');
         let run = null, explicitFeedbackRetry = false, receiptSaveFailed = false, aborted = false;
         function list() {
-            const value = JSON.parse(storage.getItem(KEY) || '[]');
+            const value = JSON.parse(storage.getItem(key) || '[]');
             if (!Array.isArray(value)) throw new Error('Saved H&P runs are invalid. Export before clearing site data.');
             return value;
         }
@@ -28,7 +29,7 @@
                 if (entries.length >= LIMIT) throw new Error('H&P results are full. Export before starting another task.');
                 entries.push(clone(value));
             } else entries[index] = clone(value);
-            storage.setItem(KEY, JSON.stringify(entries));
+            storage.setItem(key, JSON.stringify(entries));
         }
         function canBegin(label) {
             if (aborted || !active()) throw new Error('Hunt-and-peck is not the active dogfood task.');
@@ -39,7 +40,7 @@
             forms.canBegin(participant, run ? Math.max(1, 11 - run.prompts.length) : 11);
             if (!run && list().length >= LIMIT) throw new Error('H&P results are full. Export before starting another task.');
             if (sdk.usesNative()) sdk.requireV2();
-            const probe = KEY + ':probe'; storage.setItem(probe, '1'); storage.removeItem(probe);
+            const probe = key + ':probe'; storage.setItem(probe, '1'); storage.removeItem(probe);
             return true;
         }
         function begin(label) {
