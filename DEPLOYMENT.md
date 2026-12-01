@@ -62,6 +62,12 @@ All new tasks use the shared SDK described in `surface-inputs-dev/BRIDGE_CONTRAC
 
 Run `node surface-inputs-dev/tests/generate-contract.js --check`, the dev conformance tests and actual SDK fixture generation before release. New typed fields, wire versions or origins need an explicit compatibility upgrade. Legacy readiness/intent/feedback behavior stays supported; no browser uploads become a native fallback. The stopped Forms work and dormant collector remain out of scope. Production promotion and headset installation still require separate owner authorization.
 
+## Task opening pages
+
+Every Arcade task opens with its participant-facing instructions before measurement starts. Keep instructions on that page; the active playfield retains only prescribed prompts, targets and task-state cues. Typing, Hunt-and-peck and Menu use the shared `task-instructions.js` entry page. Targeting and Scrolling keep their existing instruction-and-Start pages.
+
+Opening-page Start uses the task's existing readiness/storage/delivery checks. Reading, typing identity and failed Start attempts do not start task measurement or emit observations. Retained feedback reloads restore feedback/retries directly without another measured start. DEV-only Skip still aborts without fabricating completion. Instruction-page changes are DEV-first and need a separate PROD promotion.
+
 ## Guided dogfood staging
 
 Both environments now order Targeting (six sets), Scrolling (six sets), Typing (twenty punctuation prompts), H&P (ten punctuation prompts), then Menu (two paths, 3 and 5 levels). Each task has feedback; only Menu finishes the run. Version-3 state restarts old three-task and Files-stage links without deleting saved data or collector receipts. H&P and Menu use the same task-specific Form destinations in DEV and PROD. New custom-task result stores and outboxes are environment-local; existing legacy feedback history and cleanup guards are retained without migration or automatic resubmission. Client validation intercepts all network and does not prove physical APK or backend delivery.

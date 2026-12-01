@@ -1,6 +1,10 @@
 <!doctype html>
-<html lang="en" data-task-forms data-path-task="stp_cascading_menu">
+<html lang="en" data-task-forms data-path-task="stp_cascading_menu" data-task-instruction-pages>
 <head>
+  <style>html.task-instructions-pending body>header,html.task-instructions-pending body>.prompt,html.task-instructions-pending body>.stage,html.task-instructions-pending body>.status,html.task-instructions-pending body>.controls,html.task-instructions-pending body>#menu-participant-group{visibility:hidden}</style>
+  <script>document.documentElement.classList.add('task-instructions-pending');</script>
+  <link rel="stylesheet" href="../task-instructions.css?v=opening-1">
+  <script src="../task-instructions.js?v=opening-1"></script>
   <style>html{background:#0d1b2a;color-scheme:dark}html.dogfood-loading body{visibility:hidden}</style>
   <script>
     if (new URLSearchParams(location.search).has('dogfood')) {
@@ -33,7 +37,7 @@
   <script src="../files-forms.js?v=prod-promotion-1"></script>
   <script src="../menu-tasks.js?v=prod-promotion-1"></script>
   <script src="../path-results.js?v=prod-promotion-1"></script>
-  <script src="menu-task.js?v=prod-promotion-1" defer></script>
+  <script src="menu-task.js?v=opening-1" defer></script>
 <style>
 /* Faithful Arcade canvas. Fixed preflight identity does not resize the original menu layout. */
 #menu-participant-group{position:fixed;z-index:1001;top:72px;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 48px));padding:16px;border:2px solid var(--border);background:var(--card);color:var(--cream)}
