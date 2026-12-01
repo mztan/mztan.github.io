@@ -7,6 +7,9 @@
     const canvas = doc.getElementById('menu-canvas');
     const ctx = canvas.getContext('2d');
     const button = doc.getElementById('menu-button');
+    const openingRequired=!!(doc.documentElement&&doc.documentElement.hasAttribute&&doc.documentElement.hasAttribute('data-task-instruction-pages'));
+    let openingPage=null;
+    const openingStarted=()=>!openingRequired||!!(openingPage&&openingPage.started());
     const TAP_SLOP_PX = 8;
     const ITEM_FILL = 'rgb(245, 247, 250)', PATH_FILL = 'rgb(205, 209, 215)', HOVER_FILL = 'rgb(194, 222, 255)';
     const now = () => win.performance.now();
@@ -95,7 +98,7 @@
     function interrupt() { tap = false; state.interrupt(); redraw(); }
 
     canvas.addEventListener('pointermove', event => {
-        if (finished) return;
+        if (finished || !openingStarted()) return;
         if (stale(event)) { interrupt(); return; }
         const p = local(event);
         if (down && Math.hypot(p.x - down.x, p.y - down.y) > TAP_SLOP_PX) tap = false;
@@ -108,7 +111,7 @@
         redraw();
     });
     canvas.addEventListener('pointerdown', event => {
-        if (finished) return;
+        if (finished || !openingStarted()) return;
         if (stale(event)) { interrupt(); return; }
         if (!event.isPrimary) { tap = false; return; }
         if (event.button !== 0) return;
@@ -120,7 +123,7 @@
     });
     canvas.addEventListener('pointercancel', () => { tap = false; down = null; });
     canvas.addEventListener('pointerup', event => {
-        if (finished || !event.isPrimary || event.button !== 0) return;
+        if (finished || !openingStarted() || !event.isPrimary || event.button !== 0) return;
         if (stale(event)) { interrupt(); return; }
         const p = local(event);
         if (tap && same(hit(p.x, p.y), pressed)) {
@@ -135,12 +138,16 @@
     win.addEventListener('blur', interrupt);
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) interrupt(); });
 
-    button.addEventListener('click', () => {
-        if(finished||aborted||!activeFlow())return;
-        try{win.SurfaceInputsPathResults.canBegin();}catch(error){doc.getElementById('status').textContent=error.message;return;}
+    function openMenu() {
+        if(!openingStarted()||finished||aborted||!activeFlow())return false;
+        win.SurfaceInputsPathResults.canBegin();
         if (state.resolved) state.next(); else state.open(now());
         hovered = null;
         redraw();
+        return true;
+    }
+    button.addEventListener('click', () => {
+        try{openMenu();}catch(error){doc.getElementById('status').textContent=error.message;}
     });
 
     win.addEventListener('dogfood-task-abort',()=>{tap=false;down=null;state.interrupt();aborted=true;finished=true;button.disabled=true;if(frame){win.cancelAnimationFrame(frame);frame=0;}});
@@ -148,4 +155,23 @@
     win.addEventListener('surface-inputs-mode',()=>{if(state.startedAtMs!==null&&!state.allCompleted&&win.SurfaceInputsPathResults.interruptedByNativeMode()){interrupt();finished=true;button.disabled=true;doc.getElementById('status').textContent='Native mode connected during this browser task. Reload and wait for v2 before starting Menu.';}});
     new win.ResizeObserver(resize).observe(canvas);
     resize();
+    if(openingRequired){
+        try{
+            const api=win.SurfaceInputsTaskInstructions;
+            if(!api||typeof api.open!=='function')throw new Error('Task instructions could not load. Reload or return to the main page.');
+            const copy=doc.createElement('p');copy.id='menu-opening-instructions';copy.className='instructions';copy.textContent='Use the touchpad to follow the gray menu path. Hover over a gray item to open the next menu, then click the final item. Complete both paths.';
+            const hint=doc.querySelector('.prompt .hint');
+            if(hint){hint.style.visibility='hidden';hint.setAttribute('aria-hidden','true');}
+            const flow=win.SurfaceInputsDogfood,identity=[];
+            if(!flow||!flow.isGuided()){const group=doc.getElementById('menu-participant-group');if(group)identity.push(group);}
+            openingPage=api.open({task:'menu',title:'Menu',content:[copy],identity,
+                canStart(){if(finished||aborted||!activeFlow())throw new Error('Menu is no longer the active task.');return win.SurfaceInputsPathResults.canBegin();},
+                onStart(){if(finished||aborted||!activeFlow())return false;return win.SurfaceInputsPathResults.canBegin();},focus(){button.focus();}});
+        }catch(error){
+            button.disabled=true;
+            let failure=doc.getElementById('task-instructions');if(!failure){failure=doc.createElement('section');failure.id='task-instructions';doc.body.appendChild(failure);}
+            const message=doc.createElement('p');message.textContent=error.message;message.setAttribute('role','alert');
+            const home=doc.createElement('a');home.href='../index.html';home.textContent='Home';failure.appendChild(message);failure.appendChild(home);
+        }
+    }
 })(window);

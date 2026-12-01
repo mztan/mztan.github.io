@@ -1,5 +1,8 @@
 document.addEventListener('DOMContentLoaded', async function () {
     const taskProfile = window.SurfaceInputsTypingTask ? window.SurfaceInputsTypingTask.profile(window.location) : null;
+    const openingRequired = !!(document.documentElement && document.documentElement.hasAttribute && document.documentElement.hasAttribute('data-task-instruction-pages'));
+    let openingPage = null;
+    const openingStarted = () => !openingRequired || !!(openingPage && openingPage.started());
     let huntPeck = null, huntPeckSetupError = '';
     if (taskProfile) {
         try {
@@ -836,6 +839,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Capture-phase document listener so we intercept shortcuts before anything
     // else on the page. Only acts while a key-chord run is live.
     document.addEventListener('keydown', function (e) {
+        if (!openingStarted()) return;
         if (currentMode !== 'keychord' || !keychordActive) return;
         // Ignore auto-repeat from held keys so a held key doesn't flood the log
         // or rack up matches.
@@ -891,6 +895,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Log key releases during a run (modifiers included) for full down/up pairs.
     document.addEventListener('keyup', function (e) {
+        if (!openingStarted()) return;
         if (currentMode !== 'keychord' || !keychordActive) return;
         kcKeysDown.delete(e.code);
         const isModifier = ['Control', 'Shift', 'Alt', 'Meta', 'CapsLock', 'OS'].includes(e.key);
@@ -1655,15 +1660,18 @@ document.addEventListener('DOMContentLoaded', async function () {
     // unresolved ones (a 229 tap that produced no input event was a no-op).
     // Handle all input events in a single handler for better cross-browser compatibility
     inputArea.addEventListener('beforeinput', event => {
+        if (!openingStarted()) { event.preventDefault(); return; }
         if (taskProfile && !huntPeckCanBegin(true)) { event.preventDefault(); return; }
         if (nativeBound() || taskProfile) capture.beforeInput(event, inputArea.value, inputArea.selectionStart, inputArea.selectionEnd);
     });
     inputArea.addEventListener('paste', event => {
+        if (!openingStarted()) { event.preventDefault(); return; }
         if (nativeBound() || taskProfile) capture.paste(event, inputArea.value, inputArea.selectionStart, inputArea.selectionEnd);
     });
-    inputArea.addEventListener('compositionstart', () => capture.compositionStart(inputArea.value));
-    inputArea.addEventListener('compositionend', () => capture.compositionEnd(inputArea.value));
+    inputArea.addEventListener('compositionstart', () => { if (openingStarted()) capture.compositionStart(inputArea.value); });
+    inputArea.addEventListener('compositionend', () => { if (openingStarted()) capture.compositionEnd(inputArea.value); });
     inputArea.addEventListener('input', function (event) {
+        if (!openingStarted()) return;
         if (taskProfile && !huntPeckCanBegin(true)) return;
         capture.input(inputArea.value, event);
         if (!testActive) {
@@ -1752,12 +1760,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Skip Enter keyup — its keydown isn't logged (it triggers submission),
     // and the keyup fires after the buffer resets, leaking into the next prompt.
     inputArea.addEventListener('keyup', function (e) {
+        if (!openingStarted()) return;
         if (e.key === 'Enter') return;
         logKeyEvent('keyup', e);
     });
 
     // Handle key presses for Enter key
     inputArea.addEventListener('keydown', function (e) {
+        if (!openingStarted()) { e.preventDefault(); return; }
         if (taskProfile && !pendingHuntPeckCompletion && !huntPeckCanBegin(true)) { e.preventDefault(); return; }
         if ((pendingNativeCompletion && nativeBound()) || pendingBrowserCompletion || pendingHuntPeckCompletion) {
             e.preventDefault();
@@ -2057,6 +2067,57 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (taskProfile) checkAndUpdateInputAreaState();
         inputArea.focus();
     }
+
+    function openTaskInstructions() {
+        if (!openingRequired) return;
+        try {
+            const api = window.SurfaceInputsTaskInstructions;
+            if (!api || typeof api.open !== 'function') throw new Error('Task instructions could not load. Reload or return to the main page.');
+            const flow = window.SurfaceInputsDogfood;
+            const guided = flow && flow.isGuided();
+            const content = document.querySelector(taskProfile ? '.hunt-peck-guidance' : '.instructions');
+            const identity = [];
+            if (!guided) {
+                const id = uxrModeEnabled ? 'user-id-group' : 'unix-name-group';
+                if (taskProfile || uxrModeEnabled || dfModeEnabled || (nativeBound() && winForms())) {
+                    const group = document.getElementById(id); if (group) identity.push(group);
+                }
+            }
+            function checkOpeningReady() {
+                if (nativeBound() && (!transport.isNative() || transport.pendingCount())) throw new Error('Wait for native readiness and pending telemetry acceptance, then try Start.');
+                if (taskProfile) {
+                    if (!huntPeck) throw new Error(huntPeckSetupError || 'Hunt-and-peck setup is unavailable.');
+                    return huntPeck.canBegin(document.getElementById('unix-name').value);
+                }
+                checkAndUpdateInputAreaState();
+                if (inputArea.disabled) throw new Error(inputArea.placeholder || 'Complete the participant setup first.');
+                if (winForms()) {
+                    const form = window.SurfaceInputsFormsConfig && window.SurfaceInputsFormsConfig.forms.typing;
+                    if (!form || !form.enabled || !form.fieldsVerified) throw new Error('The Typing Form is not configured.');
+                    if (!winForms().canBegin(maxPromptsPerTest)) throw new Error('Saved Forms records are full. Export/review them before starting.');
+                }
+                return true;
+            }
+            openingPage = api.open({
+                task:taskProfile ? 'hunt_peck' : 'typing', title:taskProfile ? taskProfile.title : 'Typing', content:[content], identity,
+                canStart() { checkOpeningReady(); return taskProfile || !guided ? true : !!flow.begin('typing'); },
+                onStart() {
+                    checkOpeningReady();
+                    inputArea.value = ''; capture.reset(); previousInputValue = ''; previousInputLength = 0;
+                    inputArea.readOnly = false; checkAndUpdateInputAreaState();
+                },
+                focus() { if (currentMode !== 'keychord') inputArea.focus(); }
+            });
+        } catch (error) {
+            inputArea.disabled = true;
+            let failure = document.getElementById('task-instructions');
+            if (!failure) { failure = document.createElement('section'); failure.id = 'task-instructions'; document.body.appendChild(failure); }
+            const message = document.createElement('p'); message.textContent = error.message; message.setAttribute('role','alert');
+            const home = document.createElement('a'); home.href = '../index.html'; home.textContent = 'Home';
+            failure.appendChild(message); failure.appendChild(home);
+        }
+    }
+    openTaskInstructions();
 
     // Calculate results for the current prompt
     function calculatePromptResult(publish = true) {

@@ -66,7 +66,7 @@ Run `node surface-inputs-dev/tests/generate-contract.js --check`, the dev confor
 
 Every Arcade task opens with its participant-facing instructions before measurement starts. Keep instructions on that page; the active playfield retains only prescribed prompts, targets and task-state cues. Typing, Hunt-and-peck and Menu use the shared `task-instructions.js` entry page. Targeting and Scrolling keep their existing instruction-and-Start pages.
 
-Opening-page Start uses the task's existing readiness/storage/delivery checks. Reading, typing identity and failed Start attempts do not start task measurement or emit observations. Retained feedback reloads restore feedback/retries directly without another measured start. DEV-only Skip still aborts without fabricating completion. Instruction-page changes are DEV-first and need a separate PROD promotion.
+Opening-page Start uses the task's existing readiness/storage/delivery checks. Reading, typing identity and failed Start attempts do not start task measurement or emit observations. Retained feedback reloads restore feedback/retries directly without another measured start. DEV-only Skip still aborts without fabricating completion. The owner authorized the opening pages and matching Targeting/Scrolling setup design for PROD on November30; both environments use the same entry-page runtime. Subsequent instruction-page changes remain DEV-first and need a separate PROD promotion.
 
 ## Guided dogfood staging
 

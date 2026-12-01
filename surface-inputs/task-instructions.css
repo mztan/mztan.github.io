@@ -1,0 +1,70 @@
+/* Opening pages use the Targeting/Scrolling setup design; task geometry stays untouched. */
+html.task-instructions-pending #dogfood-utilities { z-index:9500; }
+#task-instructions[hidden] { display:none; }
+#task-instructions {
+  --instruction-display:"Arial Narrow","Roboto Condensed","Liberation Sans Narrow",sans-serif;
+  --instruction-body:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  position:fixed;inset:0;z-index:9000;display:flex;
+  align-items:safe center;justify-content:safe center;overflow:auto;
+  padding:32px;background:#0d1b2a;color:#f2e8d0;font:16px/1.5 var(--instruction-body);
+}
+#task-instructions * { box-sizing:border-box; }
+#task-instructions .task-instructions-panel {
+  width:360px;max-width:100%;max-height:100%;overflow:auto;padding:0;
+  background:transparent;border:0;border-radius:0;
+}
+#task-instructions .task-instructions-panel::before {
+  content:"";display:block;width:44px;height:44px;margin-bottom:16px;background:#4db9a5;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='5' y='12' width='38' height='25' rx='2' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M11 19h4m5 0h4m5 0h4m5 0h1M11 25h4m5 0h4m5 0h4M14 31h20' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+html[data-path-task="stp_cascading_menu"] #task-instructions .task-instructions-panel::before {
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M7 10h23v28H7zM13 17h9m-9 7h9m-9 7h9M30 20h11v18H30m4-11h3m-3 6h3' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+}
+#task-instructions h1 {
+  margin:0 0 8px;font:700 24px/1.2 var(--instruction-display);color:#f2e8d0;
+  letter-spacing:.06em;text-transform:uppercase;text-align:left;
+}
+#task-instructions .instructions {
+  padding:0;margin:0 0 24px;color:#9aafc0;font-size:15px;font-weight:400;line-height:1.5;text-align:left;
+}
+#task-instructions .hunt-peck-guidance { margin:0 0 24px; }
+#task-instructions .hunt-peck-guidance .instructions { margin:0; }
+#task-instructions .task-instructions-identity { margin-bottom:16px; }
+#task-instructions .task-instructions-identity:empty { display:none; }
+#task-instructions #menu-participant-group { position:static;transform:none;width:auto;max-width:100%;margin:0;padding:0;border:0;background:transparent; }
+#task-instructions #unix-name-group { margin:0; }
+#task-instructions .task-instructions-identity label {
+  font-size:12px;line-height:1.4;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9aafc0;
+}
+#task-instructions #menu-participant, #task-instructions #unix-name, #task-instructions #user-id {
+  width:100%;height:48px;padding:12px;margin:8px 0 0;border:1px solid #1f3550;
+  border-radius:2px;background:#142338;color:#f2e8d0;font:16px var(--instruction-body);
+}
+#task-instructions-status { font-size:14px;color:#f2e8d0; }
+#task-instructions-status[hidden] { display:none; }
+#task-instructions .task-instructions-actions { display:flex;align-items:stretch;gap:12px; }
+#task-instructions button {
+  flex:1;min-height:48px;margin:0;padding:12px 20px;border:2px solid #e63d2e;border-radius:2px;
+  background:#e63d2e;color:#f2e8d0;font:700 20px/1.2 var(--instruction-display);
+  letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+  transition:background-color 150ms,border-color 150ms,color 150ms;
+}
+#task-instructions button:hover { border-color:#f2e8d0; }
+#task-instructions button:active { color:#0d1b2a;background:#4db9a5;border-color:#4db9a5; }
+#task-instructions button:disabled { opacity:.55;cursor:default; }
+#task-instructions a {
+  position:fixed;left:12px;bottom:12px;display:flex;align-items:center;min-height:44px;
+  padding:8px;color:#9aafc0;font:14px var(--instruction-body);
+}
+#task-instructions :focus-visible { outline:3px solid #4db9a5;outline-offset:4px; }
+@media(max-width:700px) {
+  #task-instructions { padding:24px; }
+  #task-instructions .task-instructions-panel { width:100%;max-width:420px; }
+}
+@media(max-height:520px) {
+  #task-instructions { padding-top:16px;padding-bottom:16px; }
+  #task-instructions .task-instructions-panel::before { display:none; }
+  #task-instructions .instructions, #task-instructions .hunt-peck-guidance { margin-bottom:16px; }
+  #task-instructions .hunt-peck-guidance .instructions { margin:0; }
+}
+@media(prefers-reduced-motion:reduce) { #task-instructions button { transition:none; } }
