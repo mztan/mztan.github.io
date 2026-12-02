@@ -6,7 +6,7 @@ test('PROD promotes the exact reviewed DEV instruction pages, gates and task cod
  for(const file of files)assert.deepEqual(fs.readFileSync(path.join(root,'surface-inputs',file)),fs.readFileSync(path.join(root,'surface-inputs-dev',file)),file);
 });
 test('all three PROD tasks retain fail-closed opening-page initialization before engines',()=>{
- for(const [file,engine]of [['keyboard/index.html','script.js?v=hp-identity-1'],['touchpad/menu.html','menu-task.js?v=opening-1']]){
+ for(const [file,engine]of [['keyboard/index.html','script.js?v=hp-identity-1'],['touchpad/menu.html','menu-task.js?v=menu-intent-1']]){
   const html=fs.readFileSync(path.join(root,'surface-inputs',file),'utf8');
   assert(html.includes('data-task-instruction-pages'));
   assert(html.indexOf('task-instructions.js?v=opening-1')<html.indexOf(engine));

@@ -76,6 +76,12 @@ The primary stages retain six Targeting sets, six Scrolling sets and 20 punctuat
 
 The adapter keeps the owner's 62 supplied question mappings. Request-sent Form records remain locally retained and never automatically reposted; explicit export/confirmed cleanup protects pending rows and unfinished widget destinations. The November17 real browser Typing feedback check remains limited evidence; this November18 release is verified with offline mocks, not physical APK networking or Google/Scuba storage. The native SDK contract and raw-Form navigation protection remain unchanged.
 
+## Menu intent production promotion
+
+The owner explicitly authorized the December2 Menu runtime for production. Promotion copies only the 22 reviewed runtime assets changed by that DEV migration, including cache-consumer HTML, the independent horizontal accumulator, SDK optional contract, retained results adapter and Menu driver. DEV, jvision, existing metric/capture/model code, other task engines, collector endpoints and original fixture files stay unchanged. No DEV task documents are copied into production.
+
+Menu keeps Arcade events. Only a host advertising optional touchpad `menu` plus a compatible 2,048-byte details limit receives paired touchpad JSON; required five-family fields/limits and protocol versions do not change. Old hosts and historical pending-feedback routes remain Arcade-only, with exact destination-specific retries and no backfill. New custom-task stores use the exact production path's keys; legacy shared feedback history is retained. Tests use intercepted HTTP and mock native ports only. This web promotion does not establish an APK release, native diff landing, physical input quality or server receipt.
+
 ## Credentials
 
 Never check tokens, key material or SSH-agent configuration into this repository. Use a repository-scoped deploy key or appropriately scoped credential outside the tree. An encrypted SSH key can persist on a development host, while its unlocked agent state ends on reboot/agent shutdown; unlock the existing key rather than generating replacements. Do not paste secrets into chat, scripts, commits, or build logs.

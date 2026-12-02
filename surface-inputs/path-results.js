@@ -26,6 +26,16 @@
                 const entries = list(), index = entries.findIndex(entry => entry.id === record.id);
                 if(index>=0 && entries[index].task!==record.task)throw new Error('Cannot replace a retained result with another task.');
                 if(index>=0 && JSON.stringify(entries[index].targets)!==JSON.stringify(record.targets))throw new Error('Retained target measurements are immutable.');
+                if(index>=0){
+                    const before=entries[index];
+                    if(before.menu_intent_required!==record.menu_intent_required||before.native_required!==record.native_required)throw new Error('Retained Menu intent route is immutable.');
+                    if(before.participant_label!==record.participant_label)throw new Error('Retained participant attribution is immutable.');
+                    if(before.native_payloads===undefined&&record.native_payloads!==undefined)throw new Error('Cannot add native payload routes to a historical result.');
+                    if(before.native_payloads){
+                        for(const [id,payload]of Object.entries(before.native_payloads))if(JSON.stringify(record.native_payloads&&record.native_payloads[id])!==JSON.stringify(payload))throw new Error('Retained native payload is immutable.');
+                        for(const id of Object.keys(record.native_payloads||{}))if(!(id in before.native_payloads)&&id!==record.id+'_feedback')throw new Error('Only a retained feedback payload may be added.');
+                    }
+                }
                 if (index < 0) {
                     if (entries.length >= LIMIT) throw new Error('Local results are full (' + LIMIT + '). Export before starting another task.');
                     entries.push(clone(record));
@@ -44,6 +54,10 @@
             details: { details_version: 1, target: row }
         };
     }
+    function menuIntentMessage(record,row){return {
+        version:2,type:'touchpad',id:record.id+'_intent_target_'+row.index,task_id:'stp_cascading_menu',metric_family:'menu',
+        elapsed_ms:Math.round(row.elapsed_ms),details:JSON.stringify(message(record,row).details)
+    };}
     function feedbackMessage(record) {
         return {
             id: record.id + '_feedback', task_id: record.task || TASK, event_name: 'feedback_submitted',
@@ -63,7 +77,7 @@
         if (!sdk) throw new Error('The '+profile.title+' telemetry SDK is unavailable. Reload before starting.');
         if (!win.SurfaceInputsFilesForms) throw new Error('The '+profile.title+' Forms adapter is unavailable. Reload before starting.');
         const forms = win.SurfaceInputsFilesForms.create(win, win.SurfaceInputsFilesFormsConfig, {task_id:taskId});
-        let run = null, nativeStarted = false, routeChosen = false, participant = '', aborted = false, receiptSaveFailed = false;
+        let run = null, nativeStarted = false, routeChosen = false, participant = '', aborted = false, receiptSaveFailed = false, menuIntentRequired=false;
         const flow = () => win.SurfaceInputsDogfood;
         const guided = () => !!(flow() && flow().isGuided());
         const collecting = () => !aborted && (!guided() || flow().active(profile.stage));
@@ -89,9 +103,11 @@
             win.localStorage.setItem(probe, '1');
             win.localStorage.removeItem(probe);
             if (routeChosen && nativeStarted !== sdk.usesNative()) throw new Error('Delivery mode changed during '+profile.title+'. Reload before starting a new task.');
+            if(!routeChosen)menuIntentRequired=taskId==='stp_cascading_menu'&&sdk.usesNative()&&typeof sdk.supportsMenuIntent==='function'&&sdk.supportsMenuIntent();
+            if(menuIntentRequired&&(!sdk.supportsMenuIntent||!sdk.supportsMenuIntent()))throw new Error('The retained Menu intent route needs a compatible native host.');
             if (sdk.usesNative()) {
                 sdk.requireV2();
-                if (!sdk.canQueue(profile.count)) throw new Error('Native telemetry is full. Retry pending telemetry before starting '+profile.title+'.');
+                if (!sdk.canQueue(profile.count*(menuIntentRequired?2:1))) throw new Error('Native telemetry is full. Retry pending telemetry before starting '+profile.title+'.');
             }
             if (guided() && !routeChosen && !flow().begin(profile.stage,true)) throw new Error(''+profile.title+' cannot begin until prior delivery is accepted.');
             nativeStarted = sdk.usesNative();
@@ -99,15 +115,28 @@
             return true;
         }
         function deliveries() {
-            const payloads = run.targets.map(row => message(run, row));
+            const payloads = run.targets.flatMap(row=>run.menu_intent_required?[message(run,row),menuIntentMessage(run,row)]:[message(run,row)]);
             if (run.rating_saved) payloads.push(feedbackMessage(run));
             return payloads;
+        }
+        function validateDelivery(payload){if(payload.type==='touchpad')sdk.validate(payload);else validate(sdk,payload);}
+        function frozenDeliveries(){
+            const values=deliveries();
+            if(Object.prototype.hasOwnProperty.call(run,'menu_intent_required')||run.native_payloads!==undefined){
+                if(!run.native_payloads)throw new Error('Retained native payloads are missing. No delivery was attempted.');
+                return values.map(payload=>{
+                    const saved=run.native_payloads[payload.id];
+                    if(!saved||JSON.stringify(saved)!==JSON.stringify(payload))throw new Error('Retained native payload is missing or changed. No delivery was attempted.');
+                    return saved;
+                });
+            }
+            return values; // Pre-snapshot historical runs reconstruct only their original Arcade route.
         }
         function send(explicitRetry = false) {
             if (!run || !run.native_required) return;
             sdk.requireV2();
-            const payloads = deliveries();
-            payloads.forEach(payload => validate(sdk, payload));
+            const payloads = frozenDeliveries();
+            payloads.forEach(validateDelivery);
             const unsent = payloads.filter(payload => run.native[payload.id] === 'not_queued' || (explicitRetry && run.native[payload.id] !== 'accepted' && !queuedInDocument.has(payload.id)));
             if (!sdk.canQueue(unsent.length || 1) && unsent.length) throw new Error('Native queue is full. Results are saved locally; retry after telemetry acceptance.');
             if (explicitRetry) sdk.retryPending();
@@ -115,7 +144,10 @@
                 // Save the uncertain handoff first. A reload never automatically resubmits it.
                 run.native[payload.id] = 'pending';
                 persist();
-                try { sdk.submitArcadeEvent(payload);queuedInDocument.add(payload.id); }
+                try {
+                    if(payload.type==='touchpad')sdk.submitTouchpad(payload);else sdk.submitArcadeEvent(payload);
+                    queuedInDocument.add(payload.id);
+                }
                 catch (error) {
                     run.native[payload.id] = 'not_queued';
                     persist();
@@ -141,11 +173,11 @@
                 const id = guided()?flow().context(profile.stage):profile.stage+'_' + win.crypto.randomUUID();
                 run = { version: 1, id, task, recorded_at: new Date().toISOString(),
                     targets: clone(rows), participant_label: participant, ease: null, comment: '', rating_saved: false,
-                    native_required: nativeStarted, native: {}, forms: {} };
-                run.targets.forEach(row => {
-                    const payload = message(run, row);
-                    validate(sdk, payload);
+                    native_required: nativeStarted, menu_intent_required:menuIntentRequired, native: {},native_payloads:{}, forms: {} };
+                deliveries().forEach(payload => {
+                    validateDelivery(payload);
                     run.native[payload.id] = nativeStarted ? 'not_queued' : 'not_requested';
+                    run.native_payloads[payload.id]=clone(payload);
                 });
             }
             persist();
@@ -163,6 +195,7 @@
             const draft = { ...run, ease, comment: comment || '', rating_saved: true, native: { ...run.native } };
             validate(sdk, feedbackMessage(draft));
             draft.native[feedbackMessage(draft).id] = run.native_required ? 'not_queued' : 'not_requested';
+            if(run.native_payloads!==undefined)draft.native_payloads={...run.native_payloads,[feedbackMessage(draft).id]:clone(feedbackMessage(draft))};
             local.put(draft);
             run = draft;
             stageForms();
@@ -182,7 +215,7 @@
             if (!guided() || !flow().active(profile.stage)) return false;
             const saved=local.list().find(record=>record.id===flow().context(profile.stage));
             if (saved && saved.task===taskId && saved.targets.length===profile.count && (taskId!=='stp_cascading_menu'||saved.targets.every(row=>row.attributes&&row.attributes.stp_target_kind==='cascading_menu')) && saved.participant_label===flow().participant()) {
-                run=clone(saved);participant=run.participant_label;nativeStarted=run.native_required;routeChosen=true;
+                run=clone(saved);participant=run.participant_label;nativeStarted=run.native_required;menuIntentRequired=run.menu_intent_required===true;routeChosen=true;
             }
             flow().registerCompletionGate(profile.stage,{ready:nativeReady,retry:()=>{persist();receiptSaveFailed=false;send(true);notify();}});
             return !!run;
@@ -384,5 +417,5 @@
             interruptedByNativeMode: () => api ? api.interruptedByNativeMode() : false
         };
     }
-    return { store, create, mount, message, feedbackMessage, storageKey: KEY, limit: LIMIT, profiles:PROFILES };
+    return { store, create, mount, message, menuIntentMessage, feedbackMessage, storageKey: KEY, limit: LIMIT, profiles:PROFILES };
 });
