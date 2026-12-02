@@ -50,6 +50,9 @@ test('actual H&P core emits ten full prompt captures to dedicated Form and never
    assert.deepEqual(result.prescription,e.profile.prescription);assert.equal(result.task_profile,e.profile.id);
    if(mode==='v2') {
     const native=e.port.sent.filter(message=>message.type==='keyboard')[i];
+    assert.equal(native.version,2);
+    assert.equal(native.task_id,'keyboard_hunt_and_peck');
+    assert.equal(native.activity_id,undefined);
     assert.equal(result.prompt_text,native.prompt_text);
     assert.equal(result.input_event_stream,native.input_event_stream);
    }

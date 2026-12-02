@@ -1,11 +1,12 @@
 # Additional guided DEV stages
 
-Hunt-and-peck and Menu are stages four and five of DEV **Start Dogfooding**, after Targeting, Scrolling and twenty-prompt Typing. They are not extra landing choices. Production retains its existing three-stage flow.
+Hunt-and-peck and Menu are stages four and five of **Start Dogfooding**, after Targeting, Scrolling and twenty-prompt Typing. They are not extra landing choices. The five-stage flow is deployed in both environments; subsequent changes are DEV-first.
 
 ## Hunt-and-peck typing
 
 - Use only index or middle fingers; complete ten prompts from the existing natural-language-with-punctuation corpus and press Enter after each.
-- Capture, calculations, canonical expected prompt/input stream and final text are unchanged. The task-specific H&P Form receives prompt results plus separate Likert/freeform feedback. Existing typed `keyboard_punctuation` and paired UXR/native feedback remain in APK mode, gated on v2.
+- Capture, calculations, canonical expected prompt/input stream and final text are unchanged. The task-specific H&P Form receives prompt results plus separate Likert/freeform feedback. New H&P Keyboard intent observations in DEV use `activity_id=keyboard_hunt_and_peck` through the existing v2 `task_id`; ordinary Typing remains `keyboard_punctuation`. Paired Arcade UXR and feedback routing still use `keyboard_punctuation`, with `task_profile=keyboard_hunt_and_peck` identifying H&P result details. The intent-only rename needs no APK or schema change; PROD keeps its prior identifier until separately promoted.
+- Historical observations and retained native payloads are not renamed or backfilled. Explicit retries reuse their original identifiers and payloads.
 - Prescribed finger/style metadata does not verify actual finger use. No new typed schema fields or wire versions are added.
 
 ## Menu

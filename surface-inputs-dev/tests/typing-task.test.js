@@ -48,10 +48,10 @@ test('profile applies before the shared engine, keeps editable participant ident
 test('DEV page loads the preset before its engine and keeps the original capture/metrics implementation', () => {
     const html = fs.readFileSync(path.join(root, 'keyboard/index.html'), 'utf8');
     const engine = fs.readFileSync(path.join(root, 'keyboard/script.js'), 'utf8');
-    assert(html.indexOf('../task-instructions.js?v=opening-1') < html.indexOf('script.js?v=opening-1'));
+    assert(html.indexOf('../task-instructions.js?v=opening-1') < html.indexOf('script.js?v=hp-identity-1'));
     assert(html.includes('data-task-instruction-pages'));
-    assert(html.indexOf('typing-task.js?v=prod-promotion-1') < html.indexOf('script.js?v=opening-1'));
-    assert(html.indexOf('hunt-peck-forms.js?v=prod-promotion-1') < html.indexOf('script.js?v=opening-1'));
+    assert(html.indexOf('typing-task.js?v=prod-promotion-1') < html.indexOf('script.js?v=hp-identity-1'));
+    assert(html.indexOf('hunt-peck-forms.js?v=prod-promotion-1') < html.indexOf('script.js?v=hp-identity-1'));
     assert(engine.includes('if (taskProfile) transport.requireV2();'));
     assert(engine.includes("transport.getCapabilityState() !== 'v2'"));
     assert(engine.includes('if (taskProfile) newCount = taskProfile.promptCount;'));

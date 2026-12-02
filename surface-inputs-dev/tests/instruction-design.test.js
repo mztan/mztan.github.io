@@ -13,9 +13,9 @@ test('opening pages match the compact Targeting and Scrolling setup design',()=>
  assert(css.includes('width:44px;height:44px'));assert(css.includes('prefers-reduced-motion'));
  for(const file of ['keyboard/index.html','touchpad/menu.html'])assert(fs.readFileSync(path.join(root,file),'utf8').includes('task-instructions.css?v=opening-design-2'));
 });
-test('instruction restyling leaves entry gates and measured task code byte-identical',()=>{
+test('instruction restyling leaves entry gates and other measured task code byte-identical',()=>{
  const base='9c2480318eeac14a51cd52810af149cbd0de3879';
- for(const file of ['task-instructions.js','keyboard/script.js','touchpad/menu-task.js','menu-tasks.js','files-forms-config.js','transport.js']){
+ for(const file of ['task-instructions.js','touchpad/menu-task.js','menu-tasks.js','files-forms-config.js','transport.js']){
   const before=execFileSync('git',['show',base+':surface-inputs-dev/'+file]);
   assert.deepEqual(fs.readFileSync(path.join(root,file)),before,file);
  }
