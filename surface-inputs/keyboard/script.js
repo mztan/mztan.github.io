@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const result = resultFactory();
                 if (!keyboardTaskContext) keyboardTaskContext = transport.newObservationId();
                 pendingNativeCompletion = {result, keyboard:Object.assign(observation, {
-                    id:transport.newObservationId(), activity_id:nativeActivity(), prompt_id:promptId,
+                    id:transport.newObservationId(), ...(taskProfile ? {task_id:taskProfile.id} : {activity_id:nativeActivity()}), prompt_id:promptId,
                     elapsed_ms:Math.max(0, Math.round(elapsedMs))
                 }), arcade:{id:transport.newObservationId(),task_id:nativeActivity(),event_name:'uxr_result',task_context_id:keyboardTaskContext,
                     elapsed_ms:Math.max(0,Math.round(elapsedMs)),details:{details_version:1,result_schema:format?'keyboard_shortcut_result_v1':'keyboard_prompt_result_v1',...(taskProfile?{task_profile:taskProfile.id,prescription:taskProfile.prescription}:{}),result:nativeResultCopy(result)}}};

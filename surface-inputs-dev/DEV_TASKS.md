@@ -5,7 +5,7 @@ Hunt-and-peck and Menu are stages four and five of **Start Dogfooding**, after T
 ## Hunt-and-peck typing
 
 - Use only index or middle fingers; complete ten prompts from the existing natural-language-with-punctuation corpus and press Enter after each.
-- Capture, calculations, canonical expected prompt/input stream and final text are unchanged. The task-specific H&P Form receives prompt results plus separate Likert/freeform feedback. New H&P Keyboard intent observations in DEV use `activity_id=keyboard_hunt_and_peck` through the existing v2 `task_id`; ordinary Typing remains `keyboard_punctuation`. Paired Arcade UXR and feedback routing still use `keyboard_punctuation`, with `task_profile=keyboard_hunt_and_peck` identifying H&P result details. The intent-only rename needs no APK or schema change; PROD keeps its prior identifier until separately promoted.
+- Capture, calculations, canonical expected prompt/input stream and final text are unchanged. The task-specific H&P Form receives prompt results plus separate Likert/freeform feedback. New H&P Keyboard intent observations use `activity_id=keyboard_hunt_and_peck` through the existing v2 `task_id`; ordinary Typing remains `keyboard_punctuation`. Paired Arcade UXR and feedback routing still use `keyboard_punctuation`, with `task_profile=keyboard_hunt_and_peck` identifying H&P result details. The intent-only rename uses the same implementation in both environments and needs no APK or schema change.
 - Historical observations and retained native payloads are not renamed or backfilled. Explicit retries reuse their original identifiers and payloads.
 - Prescribed finger/style metadata does not verify actual finger use. No new typed schema fields or wire versions are added.
 
