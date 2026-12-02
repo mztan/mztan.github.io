@@ -58,7 +58,7 @@ function page(canvasId, globals = {}) {
     win.crypto={randomUUID:()=> 'fixture-menu'};win.cancelAnimationFrame=()=>{};win.SurfaceInputsTransport={usesNative:()=>false,validate(){},canQueue:()=>true};
     require('./files-form-fixture.js').attach(win);element('menu-participant').value='fixture-label';
     const context = vm.createContext({ window: win, navigator: { userAgent: 'node' } });
-    const files = ['menu-tasks.js', 'path-results.js', 'touchpad/menu-task.js'];
+    const files = ['menu-horizontal-metrics.js','menu-tasks.js', 'path-results.js', 'touchpad/menu-task.js'];
     for (const file of files) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
     }

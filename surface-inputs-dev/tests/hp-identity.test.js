@@ -8,5 +8,5 @@ test('the H&P change only supplies its distinct v2 Keyboard intent ID; all measu
  const renamed='id:transport.newObservationId(), ...(taskProfile ? {task_id:taskProfile.id} : {activity_id:nativeActivity()}), prompt_id:promptId,';
  assert.equal(after.replace(renamed,old),before);
  assert.equal((after.split(renamed).length-1),1);
- for(const file of ['transport.js','keyboard/hunt-peck-forms.js','files-forms-config.js','post-task-feedback.js','dogfood-flow.js','menu-tasks.js','path-results.js'])assert.deepEqual(fs.readFileSync(path.join(root,file)),execFileSync('git',['show','c3e568edade006ab87da9bedf5201d0ab985ca33:surface-inputs-dev/'+file]),file);
+ for(const file of ['keyboard/hunt-peck-forms.js','files-forms-config.js','post-task-feedback.js','dogfood-flow.js','menu-tasks.js'])assert.deepEqual(fs.readFileSync(path.join(root,file)),execFileSync('git',['show','c3e568edade006ab87da9bedf5201d0ab985ca33:surface-inputs-dev/'+file]),file);
 });

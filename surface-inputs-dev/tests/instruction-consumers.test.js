@@ -23,7 +23,7 @@ async function keyboard({hp=false,native=false,missing=false,marked=true}={}){
 }
 
 test('marked live keyboard/Menu pages load the opening gate before their engines',()=>{
- for(const [file,engine]of [['keyboard/index.html','script.js?v=hp-identity-1'],['touchpad/menu.html','menu-task.js?v=opening-1']]){
+ for(const [file,engine]of [['keyboard/index.html','script.js?v=hp-identity-1'],['touchpad/menu.html','menu-task.js?v=menu-intent-1']]){
   const html=fs.readFileSync(path.join(root,file),'utf8');assert(html.includes('data-task-instruction-pages'));assert(html.includes("classList.add('task-instructions-pending')"));assert(html.indexOf('../task-instructions.js?v=opening-1')<html.indexOf(engine));assert(html.includes('../task-instructions.css?v=opening-design-2'));
  }
 });
@@ -58,5 +58,5 @@ test('old unmarked test fixtures retain the original typing path',async()=>{
 
 test('Menu callback keeps delivery validation adjacent to original model open and moves hint',()=>{
  const source=fs.readFileSync(path.join(root,'touchpad/menu-task.js'),'utf8');assert(source.includes("onStart(){if(finished||aborted||!activeFlow())return false;return win.SurfaceInputsPathResults.canBegin();}"));
- assert(source.includes("win.SurfaceInputsPathResults.canBegin();\n        if (state.resolved) state.next(); else state.open(now());"));assert(source.includes("content:[copy]"));assert(source.includes("copy.className='instructions'"));assert(source.includes("hint.style.visibility='hidden'"));assert(source.includes("hint.setAttribute('aria-hidden','true')"));assert(source.includes('focus(){button.focus();}'));assert(!source.includes('button.click()'));
+ assert(source.includes("win.SurfaceInputsPathResults.canBegin();\n        if (state.resolved) {state.next();horizontal=null;}"));assert(source.includes('state.open(now())'));assert(source.includes("content:[copy]"));assert(source.includes("copy.className='instructions'"));assert(source.includes("hint.style.visibility='hidden'"));assert(source.includes("hint.setAttribute('aria-hidden','true')"));assert(source.includes('focus(){button.focus();}'));assert(!source.includes('button.click()'));
 });

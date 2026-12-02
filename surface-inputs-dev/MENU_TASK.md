@@ -9,7 +9,7 @@ Final guided stage: `touchpad/menu.html`. It replaces Files in new DEV dogfood r
 ## Independent deliveries
 
 - Forms: one complete `{details_version:1, targets:[<both original rows>]}` result and one separate Likert/freeform feedback record. The task-specific nine-field registry entry is `forms.stp_cascading_menu`. Its supplied endpoint/question IDs are for one Menu Form shared across environments; no Files Form or history is reused.
-- APK: require negotiated v2 before Open menu. Send two opaque `uxr_result` events and one `feedback_submitted`, all with `task_id: stp_cascading_menu` and the same web-owned context. No new typed atom fields, wire versions or native task enums are added.
+- APK: require negotiated v2 before Open menu. Keep two opaque `uxr_result` events and one `feedback_submitted`, all with `task_id: stp_cascading_menu`. DEV additionally sends one touchpad `menu` JSON observation per target only when the host advertises the optional family and 2,048-byte details bound. Each details string equals its paired Arcade JSON. There are no new typed atom fields, protocol numbers or native task enums; historical routes remain unchanged. [Horizontal metrics and transition](MENU_INTENT_MIGRATION.md) define the independent enrichment and exact-retry rules.
 - Explicit web participant labels are used only in Forms. Native attribution remains host-owned. Opaque request-sent and native sink acceptance are not server-storage receipts.
 - Snapshot data/IDs/destinations stay immutable. Forms and native retries are separate; neither resends the other destination. Reload never automatically posts historical rows or pretends a destroyed document queue was accepted. Explicit native retry can reuse retained exact payloads.
 

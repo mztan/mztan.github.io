@@ -4,6 +4,10 @@
 
 The owner changed the requirement on November18: APK mode must submit the complete primary task result rows and feedback to Google Forms **and** emit native telemetry. Development now separates those destinations. Forms use the explicit web-entered unixname in both modes; native attribution remains host-owned and is never exported into web/Form fields. Native SDK wire types, metrics and limits are unchanged. Forms retries and native retries affect only their own destination, and opaque requests never prove storage. See [GUIDED_DOGFOOD.md](GUIDED_DOGFOOD.md). The prior production snapshot remains unchanged until reviewed promotion.
 
+## Optional DEV Menu transition
+
+Menu keeps Arcade JSON and optionally adds the same exact serialized target JSON to v2 touchpad `metric_family: menu`, gated on explicit host family/2,048-byte capability. The existing five typed families and fields are unchanged; Menu sends none of their typed top-level fields. Old hosts and retained routes are not backfilled. New horizontal metrics use CSS pixels and minimum/actual efficiency between observed submenu boundaries, with null actual/efficiency on unavailable coverage. H&P's distinct intent ID and all other capture/calculations remain unchanged. See [MENU_INTENT_MIGRATION.md](MENU_INTENT_MIGRATION.md) for exact boundaries, snapshot/retry and verification limits. Arcade stays on until separately authorized removal after rollout.
+
 ## Stable two-channel SDK
 
 The development SDK negotiates v2 after the unchanged v1 ready exchange. [BRIDGE_CONTRACT.md](BRIDGE_CONTRACT.md) and [telemetry-contract.json](telemetry-contract.json) define the fixed typed intent channel and the separate opaque Arcade JSON channel. Current producer `activity_id` values map to v2 `task_id` at the SDK boundary; any future task ID may use applicable fixed metric families.

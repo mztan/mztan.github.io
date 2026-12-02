@@ -4,6 +4,8 @@
   "message_types": ["keyboard", "touchpad", "arcade"],
   "touchpad_metric_families": ["cursor_movement", "clicks", "drag", "scrolling", "zooming"],
   "limits": {"message_utf8_bytes":32768,"identifier_utf8_bytes":64,"intent_details_utf8_bytes":512,"keyboard_prompt_utf8_bytes":512,"keyboard_stream_utf8_bytes":2048,"arcade_details_utf8_bytes":2048,"integer_max":2147483647,"dedup_window_messages":1024,"json_depth":32},
+  "optional_touchpad_metric_families": ["menu"],
+  "optional_limits": {"menu_details_utf8_bytes":2048},
   "queue_limit": 32,
   "float_max": 3.4028234663852886e38,
   "legacy_activities": ["keyboard_natural_language","keyboard_punctuation","keyboard_email","keyboard_password","keyboard_shortcuts","keyboard_arrows","touchpad_targeting","touchpad_scrolling","touchpad_selection","touchpad_zoom","session"],

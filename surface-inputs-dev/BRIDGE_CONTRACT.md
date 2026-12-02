@@ -9,6 +9,12 @@ The shared `SurfaceInputsTransport` SDK owns private-port negotiation, validatio
 
 New task logic and JSON schemas live on the web. New typed fields, wire versions, limits or host origins require an explicit compatible APK upgrade. The initial v2 APK is required once; task additions using the fixed contract do not require new native task enums.
 
+## Optional DEV Menu JSON intent
+
+The owner-authorized Menu transition keeps Arcade emission on and adds an optional v2 touchpad `menu` family, only when the host advertises that family and `menu_details_utf8_bytes >= 2048`. Required five-family/512-byte typed definitions are unchanged. Menu carries the exact paired Arcade `{details_version:1,target:<row>}` JSON **object string** (not typed top-level metrics), with strict JSON/finite-number/normalized identity guards. Any valid task ID may use the negotiated family; the Menu producer uses `stp_cascading_menu`.
+
+The native route is frozen per new run; old v2 hosts and historical missing-route rows stay Arcade-only. New native delivery requires both target channels' ACKs, plus existing Arcade feedback; Forms remain independent. Missing/changed frozen payloads fail closed. There is no historical backfill, cross-channel resend or automatic Arcade removal. [Menu migration and horizontal metric definitions](MENU_INTENT_MIGRATION.md) specify the clipped CSS-pixel domain and unavailable reasons. The updated native receiver is a separate parent-owned change, not proof of deployment or physical quality.
+
 ## Handshake and capabilities
 
 The host offers one private port with `{type:"surface_inputs_host",version:1}`. Web and host exchange exactly `{version:1,type:"ready"}`. Only a trusted top-frame offer from the approved HTTPS origin binds native mode. URL parameters, user agents and synthetic messages do not.

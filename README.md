@@ -12,6 +12,8 @@ Dev is a plain sibling copy for fast iteration, not a separate backend. Its smal
 
 The owner authorized the five-task production promotion on November30: Targeting → Scrolling → Typing → Hunt-and-peck → Menu → Finish. Both environments use the same task instructions, measurements and per-task Forms. Skip remains DEV-only. Browser and APK flows send results/feedback to Forms; APK also emits native telemetry. New custom-task stores are environment-local, while legacy records are preserved without migration or backfill. An opaque Form request-sent receipt is not proof of server storage. See [DEPLOYMENT.md](DEPLOYMENT.md) for validation boundaries.
 
+The December2 DEV Menu transition adds capability-gated touchpad Menu JSON alongside retained Arcade events, without changing the existing typed metric definitions. It also adds an independent boundary-clipped horizontal traversal measurement. Old host/history routes remain Arcade-only; Arcade removal requires separate approval after rollout. See [Menu migration](surface-inputs-dev/MENU_INTENT_MIGRATION.md). Production is not changed by this DEV-first work.
+
 Read [DEPLOYMENT.md](DEPLOYMENT.md) for dev refresh, verification, publication and explicit production promotion. Agents must also read [AGENTS.md](AGENTS.md).
 
 The task suites retain upstream source attribution in each environment's README and `UPSTREAM.json`. Browser identity/Google Forms and native WebView message transport are documented in each environment's `TELEMETRY.md`.

@@ -6,7 +6,7 @@
 })(typeof window === 'undefined' ? null : window, function () {
     'use strict';
     // BEGIN GENERATED CONTRACT
-    const CONTRACT = {"intent_contract_version":1,"supported_versions":[1,2],"message_types":["keyboard","touchpad","arcade"],"touchpad_metric_families":["cursor_movement","clicks","drag","scrolling","zooming"],"limits":{"message_utf8_bytes":32768,"identifier_utf8_bytes":64,"intent_details_utf8_bytes":512,"keyboard_prompt_utf8_bytes":512,"keyboard_stream_utf8_bytes":2048,"arcade_details_utf8_bytes":2048,"integer_max":2147483647,"dedup_window_messages":1024,"json_depth":32},"queue_limit":32,"float_max":3.4028234663852886e+38,"legacy_activities":["keyboard_natural_language","keyboard_punctuation","keyboard_email","keyboard_password","keyboard_shortcuts","keyboard_arrows","touchpad_targeting","touchpad_scrolling","touchpad_selection","touchpad_zoom","session"],"legacy_facade_task_ids":{"keyboard_natural_language":"keyboard_natural_language","keyboard_punctuation":"keyboard_punctuation","keyboard_email":"keyboard_email","keyboard_password":"keyboard_password","keyboard_shortcuts":"keyboard_shortcuts","keyboard_arrows":"keyboard_arrows","touchpad_targeting":"touchpad_targeting","touchpad_scrolling":"touchpad_scrolling","touchpad_selection":"touchpad_selection","touchpad_zoom":"touchpad_zoom","session":"session"},"metrics":{"cursor_movement":{"stp_cursor_movement_target_radius_px":"number","stp_cursor_movement_start_distance_px":"number","stp_cursor_movement_time_ms":"int","stp_cursor_movement_stroke_count":"int","stp_cursor_movement_first_stroke_share":"share","stp_cursor_movement_small_strokes_far_from_target":"int","stp_cursor_movement_small_strokes_near_target":"int","stp_cursor_movement_target_entries":"int","stp_cursor_movement_total_cursor_distance_px":"number","stp_cursor_movement_index_of_difficulty_bits":"number","stp_cursor_movement_overshoot_count":"int","stp_cursor_movement_endpoint_error_px":"number"},"clicks":{"stp_clicks_target_count":"int","stp_clicks_completed_count":"int","stp_clicks_total":"int","stp_clicks_on_target":"int","stp_clicks_miss_count":"int"},"drag":{"stp_drag_target_text":"text","stp_drag_attempt_count":"int","stp_drag_first_attempt_selected_target":"bool","stp_drag_selection_start_failure_count":"int","stp_drag_nothing_selected_count":"int","stp_drag_selection_unchanged_count":"int","stp_drag_wrong_selection_count":"int","stp_drag_tap1_5_count":"int","stp_drag_tap2_5_count":"int","stp_drag_tap3_5_count":"int"},"scrolling":{"stp_scrolling_time_ms":"int","stp_scrolling_start_distance_px":"number","stp_scrolling_direction":"scrollDirection","stp_scrolling_stroke_count":"int","stp_scrolling_dial_in_stroke_count":"int","stp_scrolling_empty_stroke_count":"int","stp_scrolling_first_stroke_share":"share","stp_scrolling_overshoot_count":"int","stp_scrolling_overshoot_max_px":"number","stp_scrolling_cursor_travel_without_scroll_px":"number"},"zooming":{"stp_zooming_time_ms":"int","stp_zooming_direction":"zoomDirection","stp_zooming_required_change_percent":"number","stp_zooming_pinch_count":"int","stp_zooming_dial_in_pinch_count":"int","stp_zooming_empty_pinch_count":"int","stp_zooming_first_pinch_share":"share","stp_zooming_overshoot_count":"int","stp_zooming_overshoot_max_percent":"number","stp_zooming_cursor_travel_while_zooming_px":"number","stp_zooming_cursor_travel_without_zoom_px":"number"}},"metric_units":{"_px":"CSS pixels","_ms":"milliseconds","_share":"ratio 0..1","_percent":"percent","counts":"integer","stp_drag_target_text":"prescribed text"}};
+    const CONTRACT = {"intent_contract_version":1,"supported_versions":[1,2],"message_types":["keyboard","touchpad","arcade"],"touchpad_metric_families":["cursor_movement","clicks","drag","scrolling","zooming"],"limits":{"message_utf8_bytes":32768,"identifier_utf8_bytes":64,"intent_details_utf8_bytes":512,"keyboard_prompt_utf8_bytes":512,"keyboard_stream_utf8_bytes":2048,"arcade_details_utf8_bytes":2048,"integer_max":2147483647,"dedup_window_messages":1024,"json_depth":32},"optional_touchpad_metric_families":["menu"],"optional_limits":{"menu_details_utf8_bytes":2048},"queue_limit":32,"float_max":3.4028234663852886e+38,"legacy_activities":["keyboard_natural_language","keyboard_punctuation","keyboard_email","keyboard_password","keyboard_shortcuts","keyboard_arrows","touchpad_targeting","touchpad_scrolling","touchpad_selection","touchpad_zoom","session"],"legacy_facade_task_ids":{"keyboard_natural_language":"keyboard_natural_language","keyboard_punctuation":"keyboard_punctuation","keyboard_email":"keyboard_email","keyboard_password":"keyboard_password","keyboard_shortcuts":"keyboard_shortcuts","keyboard_arrows":"keyboard_arrows","touchpad_targeting":"touchpad_targeting","touchpad_scrolling":"touchpad_scrolling","touchpad_selection":"touchpad_selection","touchpad_zoom":"touchpad_zoom","session":"session"},"metrics":{"cursor_movement":{"stp_cursor_movement_target_radius_px":"number","stp_cursor_movement_start_distance_px":"number","stp_cursor_movement_time_ms":"int","stp_cursor_movement_stroke_count":"int","stp_cursor_movement_first_stroke_share":"share","stp_cursor_movement_small_strokes_far_from_target":"int","stp_cursor_movement_small_strokes_near_target":"int","stp_cursor_movement_target_entries":"int","stp_cursor_movement_total_cursor_distance_px":"number","stp_cursor_movement_index_of_difficulty_bits":"number","stp_cursor_movement_overshoot_count":"int","stp_cursor_movement_endpoint_error_px":"number"},"clicks":{"stp_clicks_target_count":"int","stp_clicks_completed_count":"int","stp_clicks_total":"int","stp_clicks_on_target":"int","stp_clicks_miss_count":"int"},"drag":{"stp_drag_target_text":"text","stp_drag_attempt_count":"int","stp_drag_first_attempt_selected_target":"bool","stp_drag_selection_start_failure_count":"int","stp_drag_nothing_selected_count":"int","stp_drag_selection_unchanged_count":"int","stp_drag_wrong_selection_count":"int","stp_drag_tap1_5_count":"int","stp_drag_tap2_5_count":"int","stp_drag_tap3_5_count":"int"},"scrolling":{"stp_scrolling_time_ms":"int","stp_scrolling_start_distance_px":"number","stp_scrolling_direction":"scrollDirection","stp_scrolling_stroke_count":"int","stp_scrolling_dial_in_stroke_count":"int","stp_scrolling_empty_stroke_count":"int","stp_scrolling_first_stroke_share":"share","stp_scrolling_overshoot_count":"int","stp_scrolling_overshoot_max_px":"number","stp_scrolling_cursor_travel_without_scroll_px":"number"},"zooming":{"stp_zooming_time_ms":"int","stp_zooming_direction":"zoomDirection","stp_zooming_required_change_percent":"number","stp_zooming_pinch_count":"int","stp_zooming_dial_in_pinch_count":"int","stp_zooming_empty_pinch_count":"int","stp_zooming_first_pinch_share":"share","stp_zooming_overshoot_count":"int","stp_zooming_overshoot_max_percent":"number","stp_zooming_cursor_travel_while_zooming_px":"number","stp_zooming_cursor_travel_without_zoom_px":"number"}},"metric_units":{"_px":"CSS pixels","_ms":"milliseconds","_share":"ratio 0..1","_percent":"percent","counts":"integer","stp_drag_target_text":"prescribed text"}};
     // END GENERATED CONTRACT
     const ORIGIN = 'https://mztan.github.io';
     function freeze(value) { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; }
@@ -64,6 +64,20 @@
         return parsed;
     }
     function details(value, limit) { check(object(value) && value.details_version === 1, 'details_version must be 1'); text(jsonText(value), limit, 'details'); }
+    const MENU_FORBIDDEN_KEYS=new Set(['attempt_id','observation_count','observation_index','observation_scope','stream_id','window_start','window_end','truncated','partial_capture','unixname','username','user_id','session_id','model_filename','model_flow_id']);
+    const MENU_RESERVED_KEYS=new Set(['userid','username','unixname','sessionid','account','accountid','email','emailaddress','participantid','participantname','deviceid','deviceserial','modelfilename','modelflowid','skbmodelfilename','skbmodelflowid','stpmodelfilename','stpmodelflowid','skbmodelversion','stpmodelversion']);
+    const normalizeMenuKey=key=>key.replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
+    const MENU_NORMALIZED_KEYS=new Set([...MENU_FORBIDDEN_KEYS,...MENU_RESERVED_KEYS].map(normalizeMenuKey));
+    function safeMenuDetails(value){
+        if(typeof value==='number'){check(Number.isFinite(value),'Menu JSON numbers must be finite');return;}
+        if(Array.isArray(value)){value.forEach(safeMenuDetails);return;}
+        if(!object(value))return;
+        for(const [key,item]of Object.entries(value)){
+            const normalized=normalizeMenuKey(key);
+            check(!MENU_FORBIDDEN_KEYS.has(key)&&!MENU_NORMALIZED_KEYS.has(normalized),'Forbidden Menu details key: '+key);
+            safeMenuDetails(item);
+        }
+    }
     function validate(payload) {
         check(object(payload), 'Payload must be an object');
         check(payload.version === 1 || payload.version === 2, 'Unsupported version');
@@ -82,6 +96,15 @@
             let parsed; try { parsed = boundedJsonParse(payload.details); } catch (_) { throw new Error('Arcade details must be a complete bounded JSON object string'); }
             check(object(parsed), 'Arcade details must be a JSON object');
             integer(parsed.details_version, 'details_version'); check(parsed.details_version >= 1, 'details_version must be positive');
+        } else if (payload.type === 'touchpad' && payload.metric_family === 'menu') {
+            check(v2, 'Menu intent requires v2');
+            exactKeys(payload, common.concat(['elapsed_ms', 'metric_family', 'details']));
+            integer(payload.elapsed_ms, 'elapsed_ms');
+            text(payload.details, CONTRACT.optional_limits.menu_details_utf8_bytes, 'menu details', true);
+            let parsed;try{parsed=boundedJsonParse(payload.details);}catch(_){throw new Error('Menu details must be a complete bounded JSON object string');}
+            check(object(parsed), 'Menu details must be a JSON object');
+            integer(parsed.details_version, 'details_version');check(parsed.details_version>=1, 'details_version must be positive');
+            safeMenuDetails(parsed);
         } else if (payload.type === 'feedback') {
             check(!v2, 'Use submitArcadeEvent for v2 feedback');
             exactKeys(payload, common.concat(['scope', 'round_id', 'ratings', 'comment', 'pain_points']));
@@ -175,6 +198,7 @@
             } catch (error) { capabilitiesError(error.message); }
         }
         function getCapabilities() { return caps ? JSON.parse(JSON.stringify(caps)) : null; }
+        function supportsMenuIntent(){return capState==='v2' && caps.touchpad_metric_families.includes('menu') && Number.isSafeInteger(caps.limits.menu_details_utf8_bytes) && caps.limits.menu_details_utf8_bytes>=CONTRACT.optional_limits.menu_details_utf8_bytes;}
         function selectWire(entry) {
             if (entry.json) return true; // Never renegotiate a serialized or retried observation.
             if (capState !== 'v2' && capState !== 'legacy') return false;
@@ -210,6 +234,7 @@
             check(new Set(entries.map(e=>e.logical.id)).size === entries.length, 'Duplicate IDs in batch');
             const newEntries = [];
             for (const entry of entries) {
+                if(entry.logical.type==='touchpad'&&entry.logical.metric_family==='menu')check(supportsMenuIntent(),'Menu intent is not advertised by this native host');
                 const key=entry.logical.id;
                 if (accepted.has(key)) check(accepted.get(key) === entry.logicalJson, 'Cannot reuse accepted id with different data');
                 else if (pending.has(key)) check(pending.get(key).logicalJson === entry.logicalJson && pending.get(key).skipLegacyResult === entry.skipLegacyResult, 'Cannot reuse id with different data');
@@ -273,10 +298,10 @@
         }
         return {
             isNative:()=>mode === 'apk', usesNative:nativeBound, getMode:()=>mode,
-            getCapabilities, getCapabilityState:()=>capState,
+            getCapabilities, getCapabilityState:()=>capState, supportsMenuIntent,
             requireV2() { check(capState === 'v2','This task requires v2 native capabilities. Wait/retry or upgrade the APK before starting.'); return true; },
             submitKeyboard:payload=>submitIntent('keyboard',payload),
-            submitTouchpad:payload=>submitIntent('touchpad',payload),
+            submitTouchpad:payload=>{if(payload.metric_family==='menu')check(supportsMenuIntent(),'Menu intent is not advertised by this native host');return submitIntent('touchpad',payload);},
             submitTouchpadBatch(payloads) {
                 return enqueueMany(payloads.map(payload=>({payload:{...payload,version:payload.task_id!==undefined?2:1,type:'touchpad'}})));
             },

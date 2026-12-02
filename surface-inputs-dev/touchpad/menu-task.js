@@ -15,10 +15,15 @@
     const now = () => win.performance.now();
     let width = 0, height = 0, hovered = null, pressed = null, down = null, tap = false, finished = false, frame = 0, aborted = false;
     const activeFlow=()=>!win.SurfaceInputsDogfood||!win.SurfaceInputsDogfood.isGuided()||win.SurfaceInputsDogfood.active('menu');
+    const horizontalResults=[];
+    let horizontal=null;
+    const horizontalMetrics=()=>horizontal?horizontal.metrics():new win.SurfaceInputsMenuHorizontal.MenuHorizontalTravel(width,state.depth).metrics();
+    function enrichedRows(at){return state.targetResults(at).map((row,index)=>Object.freeze({...row,metrics:Object.freeze({...row.metrics,...horizontalResults[index]})}));}
 
     const state = new MenuTrials(at => {
+        horizontalResults[state.targetIndex]=horizontalMetrics();
         finished = true;
-        win.setTimeout(() => {if(!aborted&&activeFlow())win.SurfaceInputsPathResults.complete('stp_cascading_menu', 'Menus', state.targetResults(at));}, 300);
+        win.setTimeout(() => {if(!aborted&&activeFlow())win.SurfaceInputsPathResults.complete('stp_cascading_menu', 'Menus', enrichedRows(at));}, 300);
     });
 
     const rowHeight = () => Math.min(36, height / 10);
@@ -82,6 +87,7 @@
 
     function resize() {
         const rect = canvas.getBoundingClientRect(), dpr = win.devicePixelRatio || 1;
+        if(horizontal&&(rect.width!==width||rect.height!==height))horizontal.invalidate('geometry_changed');
         width = rect.width; height = rect.height;
         canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
         draw();
@@ -95,53 +101,67 @@
         const t = now();
         return event.timeStamp > t + 1 || event.timeStamp < (state.startedAtMs === null ? t : state.startedAtMs) - 1;
     }
-    function interrupt() { tap = false; state.interrupt(); redraw(); }
+    function interrupt(reason='interrupted') { tap = false; state.interrupt();if(horizontal)horizontal.invalidate(reason);redraw(); }
 
     canvas.addEventListener('pointermove', event => {
         if (finished || !openingStarted()) return;
-        if (stale(event)) { interrupt(); return; }
+        if (stale(event)) { interrupt('stale_time'); return; }
         const p = local(event);
         if (down && Math.hypot(p.x - down.x, p.y - down.y) > TAP_SLOP_PX) tap = false;
         // Hover only: the native task measures motion with no button held.
-        if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
+        if (event.pointerType !== 'mouse' || event.buttons !== 0) {if(horizontal)horizontal.invalidate(event.pointerType!=='mouse'?'non_mouse_input':'button_held');return;}
         const t = now();
+        if(horizontal)horizontal.sample(p.x,t,state.visibleLevels,p.y);
         state.move(p.x, p.y, t);
         hovered = hit(p.x, p.y);
         if (hovered) state.hover(hovered.level, hovered.item, t);
+        if(horizontal)horizontal.visibility(state.visibleLevels);
         redraw();
     });
     canvas.addEventListener('pointerdown', event => {
         if (finished || !openingStarted()) return;
-        if (stale(event)) { interrupt(); return; }
+        if (stale(event)) { interrupt('stale_time'); return; }
         if (!event.isPrimary) { tap = false; return; }
         if (event.button !== 0) return;
         down = local(event);
         pressed = hit(down.x, down.y);
         tap = true;
-        if (event.pointerType !== 'mouse') state.interrupt();
+        if (event.pointerType !== 'mouse') {state.interrupt();if(horizontal)horizontal.invalidate('non_mouse_input');}
         redraw();
     });
-    canvas.addEventListener('pointercancel', () => { tap = false; down = null; });
+    canvas.addEventListener('pointercancel', () => { tap = false; down = null;if(horizontal)horizontal.invalidate('pointer_cancelled'); });
     canvas.addEventListener('pointerup', event => {
         if (finished || !openingStarted() || !event.isPrimary || event.button !== 0) return;
-        if (stale(event)) { interrupt(); return; }
+        if (stale(event)) { interrupt('stale_time'); return; }
         const p = local(event);
         if (tap && same(hit(p.x, p.y), pressed)) {
             const t = now();
+            const resolved=state.resolved;
             if (pressed) state.select(pressed.level, pressed.item, t); else state.dismiss(t);
+            if(horizontal){
+                if(!resolved&&state.resolved)horizontalResults[state.targetIndex]=horizontalMetrics();
+                if(state.visibleLevels===0&&!state.resolved)horizontal.discontinuity(pressed?'wrong_selection':'menu_dismissed');
+                horizontal.visibility(state.visibleLevels);
+            }
             hovered = hit(p.x, p.y);
         }
         tap = false; down = null;
         redraw();
     });
-    canvas.addEventListener('pointerleave', () => { hovered = null; state.interrupt(); redraw(); });
-    win.addEventListener('blur', interrupt);
-    doc.addEventListener('visibilitychange', () => { if (doc.hidden) interrupt(); });
+    canvas.addEventListener('pointerleave', () => { hovered = null; state.interrupt();if(horizontal)horizontal.invalidate('pointer_left');redraw(); });
+    win.addEventListener('blur', () => interrupt('focus_lost'));
+    doc.addEventListener('visibilitychange', () => { if (doc.hidden) interrupt('document_hidden'); });
 
     function openMenu() {
         if(!openingStarted()||finished||aborted||!activeFlow())return false;
         win.SurfaceInputsPathResults.canBegin();
-        if (state.resolved) state.next(); else state.open(now());
+        if (state.resolved) {state.next();horizontal=null;} else {
+            if(!horizontal){
+                const range=level=>({top:itemBounds(level,0).top,bottom:itemBounds(level,MENU_LABELS[level].length-1).bottom});
+                horizontal=new win.SurfaceInputsMenuHorizontal.MenuHorizontalTravel(width,state.depth,{first:range(1),last:range(state.depth-1)});
+            }
+            horizontal.discontinuity('menu_reopened');state.open(now());
+        }
         hovered = null;
         redraw();
         return true;

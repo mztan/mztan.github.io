@@ -15,7 +15,7 @@ test('opening pages match the compact Targeting and Scrolling setup design',()=>
 });
 test('instruction restyling leaves entry gates and other measured task code byte-identical',()=>{
  const base='9c2480318eeac14a51cd52810af149cbd0de3879';
- for(const file of ['task-instructions.js','touchpad/menu-task.js','menu-tasks.js','files-forms-config.js','transport.js']){
+ for(const file of ['task-instructions.js','menu-tasks.js','files-forms-config.js']){
   const before=execFileSync('git',['show',base+':surface-inputs-dev/'+file]);
   assert.deepEqual(fs.readFileSync(path.join(root,file)),before,file);
  }
