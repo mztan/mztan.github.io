@@ -5,7 +5,7 @@
  * Condensed headings contrast with the original Arial task text and monospace history.
  * Signature: flat two-pixel edges, two-line wordmark, small direction glyph.
  * Anti-model: no neon, gradients, new task targets or decorative motion.
- * Setup controls share the Targeting theme; measured scroll text and band geometry stay intact.
+ * Setup controls share the Targeting theme; the measured scroll area has fixed CSS-pixel geometry.
  * Exact task guidance uses regular setup prose, not another active-playfield element.
  */
 @import url("arcade-targeting.css");
@@ -22,18 +22,38 @@
   font-weight: 400;
   line-height: 1.5;
 }
-#scroll-body { background: var(--arcade-navy); }
-.scroll-container {
+#scroll-body {
+  position: relative;
+  width: 700px;
+  height: 588px;
+  margin: max(0px, calc((100vh - 588px) / 2)) auto;
+  background: var(--arcade-navy);
+}
+.arcade-scroll-page { background: var(--arcade-navy); }
+#scroll-body .scroll-container {
+  flex: none;
+  width: 700px;
+  height: 588px;
+  margin: 0;
+  padding: 32px;
+  font-size: 32px;
+  line-height: 48px;
   background: var(--arcade-card);
   color: var(--arcade-cream);
   border-color: var(--arcade-border);
   border-radius: 2px;
+}
+#scroll-body .scrollable {
+  height: 520px;
+  font-size: 32px;
+  line-height: 48px;
 }
 #scroll-body .highlight {
   background: #eac36f;
   color: var(--arcade-navy);
 }
 #scroll-body .targetbox {
+  height: 150.4px;
   background-color: rgba(77, 185, 165, .16);
   opacity: 1;
   box-shadow: inset 0 2px 0 var(--arcade-mint), inset 0 -2px 0 var(--arcade-mint);
