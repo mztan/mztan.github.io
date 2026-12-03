@@ -53,6 +53,13 @@
     }
     function mount(page, scriptUrl) {
         const doc = page.document;
+        if (new URL(page.location.href).searchParams.has('dogfood')) {
+            for (const id of ['arcade-task-navigation', 'arcade-task-navigation-style']) {
+                const existing = doc.getElementById(id);
+                if (existing) existing.remove();
+            }
+            return;
+        }
         if (doc.getElementById('arcade-task-navigation')) return;
         const style = doc.createElement('style');
         style.id = 'arcade-task-navigation-style';

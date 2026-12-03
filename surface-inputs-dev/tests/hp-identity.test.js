@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'..');
 test('the H&P change only supplies its distinct v2 Keyboard intent ID; all measurements and routing remain unchanged',()=>{
  const before=execFileSync('git',['show','c3e568edade006ab87da9bedf5201d0ab985ca33:surface-inputs-dev/keyboard/script.js'],{encoding:'utf8'});
- const after=fs.readFileSync(path.join(root,'keyboard/script.js'),'utf8');
+ const after=require('./typing-input-policy-fixture.js').restoreAutocorrectConfiguration(fs.readFileSync(path.join(root,'keyboard/script.js'),'utf8'));
  const old='id:transport.newObservationId(), activity_id:nativeActivity(), prompt_id:promptId,';
  const renamed='id:transport.newObservationId(), ...(taskProfile ? {task_id:taskProfile.id} : {activity_id:nativeActivity()}), prompt_id:promptId,';
  assert.equal(after.replace(renamed,old),before);

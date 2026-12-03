@@ -158,6 +158,33 @@ test('actual scrolling visibility stage updates Home on start and return', () =>
     assert.equal(nav.children[0].textContent, '← Home');
 });
 
+test('guided dogfooding does not create Home controls on any task or feedback reload', () => {
+    for (const pathname of ['touchpad/index.html', 'touchpad/scroll.html', 'keyboard/index.html', 'touchpad/menu.html']) {
+        const e = page();
+        e.win.location.href = 'https://mztan.github.io/surface-inputs-dev/' + pathname + '?dogfood=df_fixture';
+        mount(e.win, e.doc.currentScript.src); mount(e.win, e.doc.currentScript.src);
+        assert.equal(e.doc.getElementById('arcade-task-navigation'), null);
+        assert.equal(e.doc.getElementById('arcade-task-navigation-style'), null);
+        assert.equal(e.doc.body.children.length, 0);
+    }
+});
+
+test('guided initialization removes an existing static Menu Home anchor and stale navigation style', () => {
+    const e = page();
+    mount(e.win, e.doc.currentScript.src);
+    e.win.location.href += '?dogfood=df_fixture&task=hunt-and-peck';
+    mount(e.win, e.doc.currentScript.src);
+    assert.equal(e.doc.getElementById('arcade-task-navigation'), null);
+    assert.equal(e.doc.getElementById('arcade-task-navigation-style'), null);
+    assert.equal(e.doc.body.children.length, 0);
+});
+
+test('invalid or empty dogfood queries do not mount Home before the guarded redirect', () => {
+    const e = page(); e.win.location.href += '?dogfood=';
+    mount(e.win, e.doc.currentScript.src);
+    assert.equal(e.doc.getElementById('arcade-task-navigation'), null);
+});
+
 test('targeting result card is hidden without altering task calculations or collection', () => {
     const css = fs.readFileSync(path.join(root, 'touchpad/arcade-targeting.css'), 'utf8');
     assert.match(css, /\.arcade-targeting-page \.arcade-history\s*\{\s*display:\s*none/);
