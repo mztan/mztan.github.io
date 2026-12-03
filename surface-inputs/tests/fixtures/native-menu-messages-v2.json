@@ -1,0 +1,50 @@
+[
+  {
+    "name": "menu_depth_3",
+    "arcade": {
+      "id": "menu_interop_fixture_target_0",
+      "task_id": "stp_cascading_menu",
+      "event_name": "uxr_result",
+      "task_context_id": "menu_interop_fixture",
+      "elapsed_ms": 100,
+      "details": "{\"details_version\":1,\"target\":{\"index\":0,\"count\":2,\"status\":\"completed\",\"elapsed_ms\":100,\"trace_valid\":true,\"metrics\":{\"measurement_started\":1,\"stp_menu_depth\":3,\"stp_menu_attempt_count\":1,\"stp_menu_wrong_selection_count\":0,\"stp_menu_dismissal_count\":0,\"stp_menu_deepest_level\":3,\"stp_menu_first_attempt_success\":1,\"clicks_total\":1,\"total_cursor_distance_px\":315.8,\"stp_menu_horizontal_actual_distance_px\":156,\"stp_menu_horizontal_minimum_distance_px\":156,\"stp_menu_horizontal_path_efficiency\":1,\"stp_menu_horizontal_trace_valid\":true,\"stp_menu_horizontal_unavailable_reason\":null},\"attributes\":{\"stp_target_kind\":\"cascading_menu\",\"stp_condition\":\"3_levels_10_4_4_4_2\",\"stp_measurement\":\"app_output\",\"stp_attempt_source\":\"terminal_selection\"}}}",
+      "version": 2,
+      "type": "arcade"
+    },
+    "message": {
+      "version": 2,
+      "type": "touchpad",
+      "id": "menu_interop_fixture_intent_target_0",
+      "task_id": "stp_cascading_menu",
+      "metric_family": "menu",
+      "elapsed_ms": 100,
+      "details": "{\"details_version\":1,\"target\":{\"index\":0,\"count\":2,\"status\":\"completed\",\"elapsed_ms\":100,\"trace_valid\":true,\"metrics\":{\"measurement_started\":1,\"stp_menu_depth\":3,\"stp_menu_attempt_count\":1,\"stp_menu_wrong_selection_count\":0,\"stp_menu_dismissal_count\":0,\"stp_menu_deepest_level\":3,\"stp_menu_first_attempt_success\":1,\"clicks_total\":1,\"total_cursor_distance_px\":315.8,\"stp_menu_horizontal_actual_distance_px\":156,\"stp_menu_horizontal_minimum_distance_px\":156,\"stp_menu_horizontal_path_efficiency\":1,\"stp_menu_horizontal_trace_valid\":true,\"stp_menu_horizontal_unavailable_reason\":null},\"attributes\":{\"stp_target_kind\":\"cascading_menu\",\"stp_condition\":\"3_levels_10_4_4_4_2\",\"stp_measurement\":\"app_output\",\"stp_attempt_source\":\"terminal_selection\"}}}"
+    },
+    "raw": "{\"version\":2,\"type\":\"touchpad\",\"id\":\"menu_interop_fixture_intent_target_0\",\"task_id\":\"stp_cascading_menu\",\"metric_family\":\"menu\",\"elapsed_ms\":100,\"details\":\"{\\\"details_version\\\":1,\\\"target\\\":{\\\"index\\\":0,\\\"count\\\":2,\\\"status\\\":\\\"completed\\\",\\\"elapsed_ms\\\":100,\\\"trace_valid\\\":true,\\\"metrics\\\":{\\\"measurement_started\\\":1,\\\"stp_menu_depth\\\":3,\\\"stp_menu_attempt_count\\\":1,\\\"stp_menu_wrong_selection_count\\\":0,\\\"stp_menu_dismissal_count\\\":0,\\\"stp_menu_deepest_level\\\":3,\\\"stp_menu_first_attempt_success\\\":1,\\\"clicks_total\\\":1,\\\"total_cursor_distance_px\\\":315.8,\\\"stp_menu_horizontal_actual_distance_px\\\":156,\\\"stp_menu_horizontal_minimum_distance_px\\\":156,\\\"stp_menu_horizontal_path_efficiency\\\":1,\\\"stp_menu_horizontal_trace_valid\\\":true,\\\"stp_menu_horizontal_unavailable_reason\\\":null},\\\"attributes\\\":{\\\"stp_target_kind\\\":\\\"cascading_menu\\\",\\\"stp_condition\\\":\\\"3_levels_10_4_4_4_2\\\",\\\"stp_measurement\\\":\\\"app_output\\\",\\\"stp_attempt_source\\\":\\\"terminal_selection\\\"}}}\"}",
+    "expected_details": "{\"details_version\":1,\"target\":{\"index\":0,\"count\":2,\"status\":\"completed\",\"elapsed_ms\":100,\"trace_valid\":true,\"metrics\":{\"measurement_started\":1,\"stp_menu_depth\":3,\"stp_menu_attempt_count\":1,\"stp_menu_wrong_selection_count\":0,\"stp_menu_dismissal_count\":0,\"stp_menu_deepest_level\":3,\"stp_menu_first_attempt_success\":1,\"clicks_total\":1,\"total_cursor_distance_px\":315.8,\"stp_menu_horizontal_actual_distance_px\":156,\"stp_menu_horizontal_minimum_distance_px\":156,\"stp_menu_horizontal_path_efficiency\":1,\"stp_menu_horizontal_trace_valid\":true,\"stp_menu_horizontal_unavailable_reason\":null},\"attributes\":{\"stp_target_kind\":\"cascading_menu\",\"stp_condition\":\"3_levels_10_4_4_4_2\",\"stp_measurement\":\"app_output\",\"stp_attempt_source\":\"terminal_selection\"}}}"
+  },
+  {
+    "name": "menu_depth_5",
+    "arcade": {
+      "id": "menu_interop_fixture_target_1",
+      "task_id": "stp_cascading_menu",
+      "event_name": "uxr_result",
+      "task_context_id": "menu_interop_fixture",
+      "elapsed_ms": 100,
+      "details": "{\"details_version\":1,\"target\":{\"index\":1,\"count\":2,\"status\":\"completed\",\"elapsed_ms\":100,\"trace_valid\":true,\"metrics\":{\"measurement_started\":1,\"stp_menu_depth\":5,\"stp_menu_attempt_count\":1,\"stp_menu_wrong_selection_count\":0,\"stp_menu_dismissal_count\":0,\"stp_menu_deepest_level\":5,\"stp_menu_first_attempt_success\":1,\"clicks_total\":1,\"total_cursor_distance_px\":646.4,\"stp_menu_horizontal_actual_distance_px\":468,\"stp_menu_horizontal_minimum_distance_px\":468,\"stp_menu_horizontal_path_efficiency\":1,\"stp_menu_horizontal_trace_valid\":true,\"stp_menu_horizontal_unavailable_reason\":null},\"attributes\":{\"stp_target_kind\":\"cascading_menu\",\"stp_condition\":\"5_levels_10_4_4_4_2\",\"stp_measurement\":\"app_output\",\"stp_attempt_source\":\"terminal_selection\"}}}",
+      "version": 2,
+      "type": "arcade"
+    },
+    "message": {
+      "version": 2,
+      "type": "touchpad",
+      "id": "menu_interop_fixture_intent_target_1",
+      "task_id": "stp_cascading_menu",
+      "metric_family": "menu",
+      "elapsed_ms": 100,
+      "details": "{\"details_version\":1,\"target\":{\"index\":1,\"count\":2,\"status\":\"completed\",\"elapsed_ms\":100,\"trace_valid\":true,\"metrics\":{\"measurement_started\":1,\"stp_menu_depth\":5,\"stp_menu_attempt_count\":1,\"stp_menu_wrong_selection_count\":0,\"stp_menu_dismissal_count\":0,\"stp_menu_deepest_level\":5,\"stp_menu_first_attempt_success\":1,\"clicks_total\":1,\"total_cursor_distance_px\":646.4,\"stp_menu_horizontal_actual_distance_px\":468,\"stp_menu_horizontal_minimum_distance_px\":468,\"stp_menu_horizontal_path_efficiency\":1,\"stp_menu_horizontal_trace_valid\":true,\"stp_menu_horizontal_unavailable_reason\":null},\"attributes\":{\"stp_target_kind\":\"cascading_menu\",\"stp_condition\":\"5_levels_10_4_4_4_2\",\"stp_measurement\":\"app_output\",\"stp_attempt_source\":\"terminal_selection\"}}}"
+    },
+    "raw": "{\"version\":2,\"type\":\"touchpad\",\"id\":\"menu_interop_fixture_intent_target_1\",\"task_id\":\"stp_cascading_menu\",\"metric_family\":\"menu\",\"elapsed_ms\":100,\"details\":\"{\\\"details_version\\\":1,\\\"target\\\":{\\\"index\\\":1,\\\"count\\\":2,\\\"status\\\":\\\"completed\\\",\\\"elapsed_ms\\\":100,\\\"trace_valid\\\":true,\\\"metrics\\\":{\\\"measurement_started\\\":1,\\\"stp_menu_depth\\\":5,\\\"stp_menu_attempt_count\\\":1,\\\"stp_menu_wrong_selection_count\\\":0,\\\"stp_menu_dismissal_count\\\":0,\\\"stp_menu_deepest_level\\\":5,\\\"stp_menu_first_attempt_success\\\":1,\\\"clicks_total\\\":1,\\\"total_cursor_distance_px\\\":646.4,\\\"stp_menu_horizontal_actual_distance_px\\\":468,\\\"stp_menu_horizontal_minimum_distance_px\\\":468,\\\"stp_menu_horizontal_path_efficiency\\\":1,\\\"stp_menu_horizontal_trace_valid\\\":true,\\\"stp_menu_horizontal_unavailable_reason\\\":null},\\\"attributes\\\":{\\\"stp_target_kind\\\":\\\"cascading_menu\\\",\\\"stp_condition\\\":\\\"5_levels_10_4_4_4_2\\\",\\\"stp_measurement\\\":\\\"app_output\\\",\\\"stp_attempt_source\\\":\\\"terminal_selection\\\"}}}\"}",
+    "expected_details": "{\"details_version\":1,\"target\":{\"index\":1,\"count\":2,\"status\":\"completed\",\"elapsed_ms\":100,\"trace_valid\":true,\"metrics\":{\"measurement_started\":1,\"stp_menu_depth\":5,\"stp_menu_attempt_count\":1,\"stp_menu_wrong_selection_count\":0,\"stp_menu_dismissal_count\":0,\"stp_menu_deepest_level\":5,\"stp_menu_first_attempt_success\":1,\"clicks_total\":1,\"total_cursor_distance_px\":646.4,\"stp_menu_horizontal_actual_distance_px\":468,\"stp_menu_horizontal_minimum_distance_px\":468,\"stp_menu_horizontal_path_efficiency\":1,\"stp_menu_horizontal_trace_valid\":true,\"stp_menu_horizontal_unavailable_reason\":null},\"attributes\":{\"stp_target_kind\":\"cascading_menu\",\"stp_condition\":\"5_levels_10_4_4_4_2\",\"stp_measurement\":\"app_output\",\"stp_attempt_source\":\"terminal_selection\"}}}"
+  }
+]

@@ -14,30 +14,36 @@ class MenuHorizontalTravel {
     discontinuity(reason){if(this.finished)return;if(this.started)this.invalidate(reason);else this.previous=null;}
     geometry(width){if(this.finished)return;if(width!==this.width)this.invalidate('geometry_changed');}
     visibility(levels){if(this.previous)this.previous.levels=levels;}
+    anchor(x,time,levels,y=0){
+        if(this.finished||this.reason||this.started)return;
+        if(!finite(x)||!finite(y)||!finite(time)||x>this.left){this.invalidate('invalid_release_anchor');return;}
+        if(this.lastTime!==null&&time<this.lastTime){this.invalidate('stale_time');return;}
+        // An observed mouse release in the root is a cursor point, not measured traversal.
+        this.lastTime=time;this.previous={x,y,time,levels};
+    }
     sample(x,time,levels,y=0){
         if(this.finished||this.reason)return;
         if(!finite(x)||!finite(y)||!finite(time)){this.invalidate('invalid_sample');return;}
         if(this.lastTime!==null&&time<this.lastTime){this.invalidate('stale_time');return;}
         this.lastTime=time;
         const previous=this.previous;this.previous={x,y,time,levels};
-        if(!previous){if(levels>=2&&x>this.left)this.invalidate('missing_first_crossing');return;}
+        if(!previous){
+            const insideFirst=this.boundaries?x>=this.left&&x<this.left*2&&y>=this.boundaries.first.top&&y<this.boundaries.first.bottom:x>this.left;
+            if(levels>=2&&insideFirst)this.invalidate('missing_first_crossing');
+            return;
+        }
         if(previous.levels<2||levels<2){this.discontinuity('closed_menu_coverage');this.previous={x,y,time,levels};return;}
         if(!this.started){
             // Enter from the top-menu side, not from an already-inside first sample.
             if(previous.x<=this.left&&x>this.left){
-                if(!this.crossingInside(previous,{x,y},this.left,'first')){this.invalidate('first_submenu_boundary_missed');return;}
+                if(!this.crossingInside(previous,{x,y},this.left,'first'))return;
                 this.started=true;
             }
             else return;
         }
-        if(previous.x<this.right&&x>=this.right&&previous.levels<this.depth){this.invalidate('final_submenu_not_visible');return;}
         const clipped=n=>Math.max(this.left,Math.min(this.right,n));
         this.actual+=Math.abs(clipped(x)-clipped(previous.x));
-        if(x>=this.right){
-            if(levels<this.depth||previous.levels<this.depth){this.invalidate('final_submenu_not_visible');return;}
-            if(!this.crossingInside(previous,{x,y},this.right,'last')){this.invalidate('final_submenu_boundary_missed');return;}
-            this.finished=true;
-        }
+        if(previous.x<this.right&&x>=this.right&&levels>=this.depth&&previous.levels>=this.depth&&this.crossingInside(previous,{x,y},this.right,'last'))this.finished=true;
     }
     crossingInside(a,b,x,key){
         if(!this.boundaries)return true;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-task-forms data-task-instruction-pages>
+<html lang="en" data-task-forms data-task-instruction-pages data-typing-viewport>
 
 <head>
   <style>html.task-instructions-pending .app-wrapper{visibility:hidden}</style>
@@ -34,7 +34,7 @@
       }, 10000);
     }
   </script>
-  <script src="../task-navigation.js?v=home-1" defer></script>
+  <script src="../task-navigation.js?v=dogfood-no-home-1" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <title>Typing · Surface Inputs Arcade</title>
@@ -46,6 +46,7 @@
     <link rel="stylesheet" href="arcade-typing.css?v=task-instructions-1">
     <link rel="stylesheet" href="typing-task.css?v=prod-promotion-1">
     <link rel="stylesheet" href="../post-task-feedback.css?v=prod-promotion-1">
+    <link rel="stylesheet" href="typing-viewport.css?v=typing-fit-1">
 </head>
 
 <body>
@@ -191,15 +192,15 @@
                 <label class="settings-label">Autocorrect Mode:</label>
                 <div class="radio-group">
                     <div class="radio-option">
-                        <input type="radio" id="autocorrect-off" name="autocorrect-mode" value="off">
+                        <input type="radio" id="autocorrect-off" name="autocorrect-mode" value="off" checked>
                         <label for="autocorrect-off">Off</label>
                     </div>
                     <div class="radio-option">
-                        <input type="radio" id="autocorrect-system" name="autocorrect-mode" value="system" checked>
+                        <input type="radio" id="autocorrect-system" name="autocorrect-mode" value="system" disabled>
                         <label for="autocorrect-system">System</label>
                     </div>
                     <div class="radio-option">
-                        <input type="radio" id="autocorrect-custom" name="autocorrect-mode" value="custom">
+                        <input type="radio" id="autocorrect-custom" name="autocorrect-mode" value="custom" disabled>
                         <label for="autocorrect-custom">Custom</label>
                     </div>
                 </div>
@@ -234,7 +235,7 @@
     <script src="../files-forms-config.js?v=prod-promotion-1"></script>
     <script src="../files-forms.js?v=prod-promotion-1"></script>
     <script src="hunt-peck-forms.js?v=prod-promotion-1"></script>
-    <script src="script.js?v=hp-identity-1"></script>
+    <script src="script.js?v=typing-input-off-1"></script>
 
     </div>
 

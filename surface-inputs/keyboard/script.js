@@ -127,15 +127,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     const datasetConfig = {
         'practice': {
             file: 'prompts/practice.txt',
-            autocorrect: AUTOCORRECT_MODE.SYSTEM
+            autocorrect: AUTOCORRECT_MODE.OFF
         },
         'natural-language': {
             file: 'prompts/nat_lang_no_punc.txt',
-            autocorrect: AUTOCORRECT_MODE.SYSTEM
+            autocorrect: AUTOCORRECT_MODE.OFF
         },
         'natural-language-punct': {
             file: 'prompts/nat_lang_with_cap_punc.txt',
-            autocorrect: AUTOCORRECT_MODE.SYSTEM
+            autocorrect: AUTOCORRECT_MODE.OFF
         },
         'emails': {
             file: 'prompts/emails.txt',
@@ -183,44 +183,29 @@ document.addEventListener('DOMContentLoaded', async function () {
         return (config && config.mode) ? config.mode : 'text';
     }
 
-    // Track user-selected autocorrect mode (initialize with SYSTEM as default)
-    let userSelectedAutocorrectMode = AUTOCORRECT_MODE.SYSTEM;
+    // Typing tasks start with all automatic correction disabled.
+    let userSelectedAutocorrectMode = AUTOCORRECT_MODE.OFF;
 
     // Track QA Mode state (initialize with false as default - off)
     let qaMode = false;
 
     // Function to get the autocorrect mode for the current dataset
     function getAutocorrectMode() {
-        // Always use the user-selected mode
-        return userSelectedAutocorrectMode;
+        return AUTOCORRECT_MODE.OFF;
     }
 
     // Function to update the autocorrect radio buttons to match the given mode
-    function updateAutocorrectRadioButtons(mode) {
-        // Find the radio button that corresponds to the mode
-        let radioId;
-        switch (mode) {
-            case AUTOCORRECT_MODE.OFF:
-                radioId = 'autocorrect-off';
-                break;
-            case AUTOCORRECT_MODE.SYSTEM:
-                radioId = 'autocorrect-system';
-                break;
-            case AUTOCORRECT_MODE.CUSTOM:
-            default:
-                radioId = 'autocorrect-custom';
-                break;
-        }
-
-        // Set the corresponding radio button as checked
-        document.getElementById(radioId).checked = true;
+    function updateAutocorrectRadioButtons() {
+        document.querySelectorAll('input[name="autocorrect-mode"]').forEach(radio => {
+            radio.checked = radio.value === 'off';
+        });
     }
 
     // Function to enable/disable autocorrect radio buttons
     function setAutocorrectRadioButtonsEnabled(enabled) {
         const autocorrectRadios = document.querySelectorAll('input[name="autocorrect-mode"]');
         autocorrectRadios.forEach(radio => {
-            radio.disabled = !enabled;
+            radio.disabled = !enabled || radio.value !== 'off';
         });
     }
 
@@ -1182,7 +1167,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     // Get the dataset's default autocorrect mode
                     const datasetValue = this.value;
                     const config = datasetConfig[datasetValue];
-                    const datasetAutocorrectMode = config ? config.autocorrect : AUTOCORRECT_MODE.SYSTEM;
+                    const datasetAutocorrectMode = config ? config.autocorrect : AUTOCORRECT_MODE.OFF;
 
                     // Update the user-selected mode to match the dataset's default
                     userSelectedAutocorrectMode = datasetAutocorrectMode;
@@ -1576,12 +1561,9 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Check for autocorrect URL parameter
         const autocorrectParam = getURLParameter('autocorrect');
         if (autocorrectParam !== null) {
-            const modeUpper = autocorrectParam.toUpperCase();
-            if (AUTOCORRECT_MODE[modeUpper]) {
-                userSelectedAutocorrectMode = AUTOCORRECT_MODE[modeUpper];
-                updateAutocorrectRadioButtons(userSelectedAutocorrectMode);
-                configureInputArea();
-            }
+            userSelectedAutocorrectMode = AUTOCORRECT_MODE.OFF;
+            updateAutocorrectRadioButtons(AUTOCORRECT_MODE.OFF);
+            configureInputArea();
         }
 
         // Check for input_type URL parameter (physical-keyboard, floating-keyboard, skb, phone, tablet)
@@ -1631,19 +1613,11 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Optimized input event handler
     // Configure input area based on autocorrect mode
     function configureInputArea() {
-        const mode = getAutocorrectMode();
-
-        // Configure spellcheck attribute based on autocorrect mode
-        if (mode === AUTOCORRECT_MODE.SYSTEM) {
-            inputArea.setAttribute('spellcheck', 'true');
-            inputArea.setAttribute('autocorrect', 'on');
-            inputArea.setAttribute('autocomplete', 'on');
-        } else {
-            // For both OFF and CUSTOM modes, disable browser's built-in features
-            inputArea.setAttribute('spellcheck', 'false');
-            inputArea.setAttribute('autocorrect', 'off');
-            inputArea.setAttribute('autocomplete', 'off');
-        }
+        inputArea.setAttribute('spellcheck', 'false');
+        inputArea.setAttribute('autocorrect', 'off');
+        inputArea.setAttribute('autocomplete', 'off');
+        inputArea.setAttribute('autocapitalize', 'off');
+        updateAutocorrectRadioButtons(AUTOCORRECT_MODE.OFF);
     }
 
     // Configure input area on page load

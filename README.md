@@ -14,6 +14,8 @@ The owner authorized the five-task production promotion on November30: Targeting
 
 The owner authorized the December2 Menu transition for PROD as well as DEV. Both use capability-gated touchpad Menu JSON alongside retained Arcade events, without changing existing typed metric definitions. The independent horizontal traversal measurement excludes root approach and final-item interior. Old host/history routes stay Arcade-only; Arcade removal requires separate approval after rollout. See [Menu migration](surface-inputs-dev/MENU_INTENT_MIGRATION.md). Native APK/diff publication is separate work and is not established by this web promotion.
 
+The December3 production promotion brings the reviewed DEV fixes to both environments: correction-free typing, guided Home removal, fixed-size Scroll geometry, typing viewport fit, automatic Menu progression, horizontal-trace validity repairs and three Menu paths (3/5/5 levels). Existing two-path records preserve their original feedback and exact retries. Native Main Menu and the APK are unchanged.
+
 Read [DEPLOYMENT.md](DEPLOYMENT.md) for dev refresh, verification, publication and explicit production promotion. Agents must also read [AGENTS.md](AGENTS.md).
 
 The task suites retain upstream source attribution in each environment's README and `UPSTREAM.json`. Browser identity/Google Forms and native WebView message transport are documented in each environment's `TELEMETRY.md`.

@@ -16,6 +16,8 @@
         ['Pages', 'Pageless']
     ].map(level => Object.freeze(level)));
     const MENU_PATH = Object.freeze([2, 0, 1, 2, 1]);
+    const MENU_LEGACY_DEPTHS = Object.freeze([3, 5]);
+    const MENU_TASK_DEPTHS = Object.freeze([3, 5, 5]);
 
     function row(index, count, status, elapsedMs, traceValid, metrics, attributes) {
         return Object.freeze({ index, count, status, elapsed_ms: elapsedMs, trace_valid: traceValid,
@@ -24,8 +26,9 @@
 
     /* Shallow (3-level) then deep (5-level) cascading-menu selection. */
     class MenuTrials {
-        constructor(onAllCompleted = () => {}) {
-            this.depths = [3, 5];
+        constructor(onAllCompleted = () => {}, depths = MENU_LEGACY_DEPTHS) {
+            if (!Array.isArray(depths) || !depths.length || depths.some(depth => !Number.isInteger(depth) || depth < 2 || depth > MENU_LABELS.length)) throw new Error('Invalid Menu path depths.');
+            this.depths = Object.freeze(depths.slice());
             this.onAllCompleted = onAllCompleted;
             this.targetIndex = 0;
             this.visibleLevels = 0;
@@ -153,5 +156,5 @@
         }
     }
 
-    return { MENU_LABELS, MENU_PATH, MenuTrials };
+    return { MENU_LABELS, MENU_PATH, MENU_LEGACY_DEPTHS, MENU_TASK_DEPTHS, MenuTrials };
 });

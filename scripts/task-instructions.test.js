@@ -43,7 +43,7 @@ test(`${environment}: dynamic scrolling setup keeps the same exact instruction`,
   const html = fs.readFileSync(path.join(root, 'touchpad/scroll.html'), 'utf8');
   assert(html.includes(`const EXPLANATION = '${cases[1].text}';`));
   assert(html.includes('setExperienceTitle(EXPERIENCE_NAME, EXPLANATION);'));
-  const scrollStyleVersion = environment === 'surface-inputs-dev' ? 'scroll-fixed-1' : 'task-instructions-1';
+  const scrollStyleVersion = 'scroll-fixed-1';
   assert(html.includes('arcade-scroll.css?v=' + scrollStyleVersion));
   const css = fs.readFileSync(path.join(root, 'touchpad/arcade-scroll.css'), 'utf8');
   const rule = css.match(/#start-explanation\.arcade-instruction\s*\{([^}]+)\}/);

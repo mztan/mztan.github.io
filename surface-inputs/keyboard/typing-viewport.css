@@ -1,0 +1,75 @@
+/* Typing pages lock the outer viewport; task fields and dialogs retain their own scrolling. */
+html[data-typing-viewport] {
+  width: 100%;
+  height: 100%;
+  font-size: 18px;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-typing-viewport] body {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-typing-viewport] :is(.app-wrapper, .container, .settings-panel) {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html[data-typing-viewport] .app-wrapper {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  gap: 12px;
+}
+html[data-typing-viewport] .container {
+  max-width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+html[data-typing-viewport] .container h1 {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+html[data-typing-viewport] .sample-text,
+html[data-typing-viewport] .sample-text-highlighted,
+html[data-typing-viewport] .input-area {
+  font-size: 20px;
+}
+html[data-typing-viewport] .sample-text,
+html[data-typing-viewport] .sample-text-highlighted {
+  position: static;
+  padding: 12px;
+  line-height: 1.5;
+}
+html[data-typing-viewport] .input-area { padding: 12px; }
+html[data-typing-viewport] .error-message {
+  padding: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+html[data-typing-viewport] .settings-panel {
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+html[data-typing-viewport] body:not(.guided-dogfood) .app-wrapper { flex-direction: row; }
+html[data-typing-viewport] body:not(.guided-dogfood) .settings-panel { flex: 0 0 240px; }
+@media (max-width: 600px) {
+  html[data-typing-viewport] body:not(.guided-dogfood) .app-wrapper { flex-direction: column; }
+  html[data-typing-viewport] body:not(.guided-dogfood) .container { flex: 1 1 65%; }
+  html[data-typing-viewport] body:not(.guided-dogfood) .settings-panel { flex: 0 1 30%; }
+}
+html[data-typing-viewport] .guided-dogfood .container { flex: 0 0 auto; }
+html[data-typing-viewport] .guided-dogfood .settings-panel { display: none; }
+html[data-typing-viewport] #task-instructions { box-sizing: border-box; }
+html[data-typing-viewport] .guided-dogfood #task-instructions .task-instructions-actions > a { display: none; }
