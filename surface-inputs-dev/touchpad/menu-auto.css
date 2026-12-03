@@ -1,0 +1,17 @@
+/* Considered: cabinet toast, breadcrumb timeline, success banner.
+ * Selected: compact cabinet toast. Existing navy/cream/mint, condensed display/system body,
+ * flat edges, no motion or score decoration. Blank original layout slots preserve canvas size. */
+html[data-path-task="stp_cascading_menu"] body > header { min-height:30px; }
+html[data-path-task="stp_cascading_menu"] body > .controls { min-height:38px; }
+@media(max-width:520px) {
+  html[data-path-task="stp_cascading_menu"] body > header { min-height:68.6px; }
+  html[data-path-task="stp_cascading_menu"] body > .controls { min-height:78px; }
+}
+html[data-path-task="stp_cascading_menu"] body.guided-dogfood > header { min-height:28.6px; }
+html[data-path-task="stp_cascading_menu"] .guided-dogfood #task-instructions .task-instructions-actions > a { display:none; }
+#menu-complete-toast {
+  position:absolute;z-index:2;top:12px;left:50%;transform:translateX(-50%);
+  padding:8px 16px;border:1px solid var(--mint);border-radius:2px;background:var(--card);
+  color:var(--cream);font:500 16px/1.5 var(--body);pointer-events:none;
+}
+#menu-complete-toast[hidden] { display:none; }

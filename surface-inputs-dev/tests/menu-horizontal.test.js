@@ -21,7 +21,7 @@ test('backtrack into root is clipped at the first boundary rather than adding ro
 });
 test('sparse segments clip exact boundaries but cannot infer unopened submenus',()=>{
  assert.equal(fields(straight()).stp_menu_horizontal_actual_distance_px,200);
- const h=new H(1000,5);h.sample(100,0,2);h.sample(1000,1,2);assert.equal(fields(h).stp_menu_horizontal_actual_distance_px,null);assert.equal(fields(h).stp_menu_horizontal_unavailable_reason,'final_submenu_not_visible');
+ const h=new H(1000,5);h.sample(100,0,2);h.sample(1000,1,2);assert.equal(fields(h).stp_menu_horizontal_actual_distance_px,null);assert.equal(fields(h).stp_menu_horizontal_unavailable_reason,'missing_final_crossing');
 });
 test('before-boundary wrong/dismiss resets continuity only; after-start preserves failure, never best retry',()=>{
  const a=new H(1000,3);a.sample(100,0,2);a.discontinuity('wrong_selection');a.sample(100,10,2);a.sample(300,11,2);a.visibility(3);a.sample(500,12,3);assert.equal(fields(a).stp_menu_horizontal_path_efficiency,1);
@@ -30,8 +30,8 @@ test('before-boundary wrong/dismiss resets continuity only; after-start preserve
 test('interpolated boundary crossings must enter visible submenu panel spans, not just X columns',()=>{
  const bounds={first:{top:20,bottom:80},last:{top:40,bottom:100}};
  const h=new H(1000,3,bounds);h.sample(100,0,2,0);h.sample(300,1,2,100);h.visibility(3);h.sample(500,2,3,50);assert.equal(fields(h).stp_menu_horizontal_path_efficiency,1);
- const first=new H(1000,3,bounds);first.sample(100,0,2,0);first.sample(300,1,2,10);first.sample(100,2,3,50);first.sample(500,3,3,50);assert.equal(fields(first).stp_menu_horizontal_unavailable_reason,'first_submenu_boundary_missed');assert.equal(fields(first).stp_menu_horizontal_actual_distance_px,null);
- const last=new H(1000,3,bounds);last.sample(100,0,2,50);last.sample(300,1,2,50);last.visibility(3);last.sample(500,2,3,200);assert.equal(fields(last).stp_menu_horizontal_unavailable_reason,'final_submenu_boundary_missed');assert.equal(fields(last).stp_menu_horizontal_actual_distance_px,null);
+ const first=new H(1000,3,bounds);first.sample(100,0,2,0);first.sample(300,1,2,10);assert.equal(fields(first).stp_menu_horizontal_actual_distance_px,null);first.sample(100,2,3,50);first.sample(500,3,3,50);assert.equal(fields(first).stp_menu_horizontal_path_efficiency,1);
+ const last=new H(1000,3,bounds);last.sample(100,0,2,50);last.sample(300,1,2,50);last.visibility(3);last.sample(500,2,3,200);assert.equal(fields(last).stp_menu_horizontal_unavailable_reason,'missing_final_crossing');assert.equal(fields(last).stp_menu_horizontal_actual_distance_px,null);last.sample(300,3,3,50);last.sample(500,4,3,50);assert.equal(fields(last).stp_menu_horizontal_actual_distance_px,400);assert.equal(fields(last).stp_menu_horizontal_path_efficiency,.5);
  const inside=new H(1000,3,bounds);inside.sample(100,0,2,50);inside.sample(300,1,2,50);inside.visibility(3);inside.sample(500,2,3,50);const frozen=fields(inside);inside.sample(900,3,3,-1000);assert.deepEqual(fields(inside),frozen);
 });
 
@@ -45,6 +45,12 @@ test('asymmetric floating-point straight segments at viewport widths do not crea
 
 test('an already-inside initial sample cannot be replaced by a best later pass',()=>{
  const h=new H(1000,3);h.sample(300,0,3);h.sample(100,1,3);h.sample(500,2,3);assert.equal(fields(h).stp_menu_horizontal_actual_distance_px,null);assert.equal(fields(h).stp_menu_horizontal_unavailable_reason,'missing_first_crossing');
+});
+
+test('root release anchoring does not measure excluded approach or bypass missing/invalid coverage',()=>{
+ const h=new H(1000,3);h.anchor(100,0,2,50);assert.equal(fields(h).stp_menu_horizontal_actual_distance_px,null);assert.equal(h.started,false);h.sample(300,1,2,50);h.visibility(3);h.sample(500,2,3,50);assert.equal(fields(h).stp_menu_horizontal_path_efficiency,1);
+ const invalid=new H(1000,3);invalid.sample(300,0,2);invalid.anchor(100,1,2);invalid.sample(500,2,3);assert.equal(fields(invalid).stp_menu_horizontal_unavailable_reason,'missing_first_crossing');
+ const ongoing=new H(1000,3);ongoing.sample(100,0,2);ongoing.sample(300,1,2);ongoing.anchor(100,2,2);ongoing.visibility(3);ongoing.sample(500,3,3);assert.equal(fields(ongoing).stp_menu_horizontal_actual_distance_px,200);
 });
 
 test('invalid clock/input/resize/missing crossings are unavailable, not measured zero',()=>{

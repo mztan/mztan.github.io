@@ -6,14 +6,16 @@
     const doc = win.document;
     const canvas = doc.getElementById('menu-canvas');
     const ctx = canvas.getContext('2d');
-    const button = doc.getElementById('menu-button');
+    const TOAST_MS=600;
+    const toast=doc.getElementById('menu-complete-toast');
+    const retry=doc.getElementById('menu-resume');
     const openingRequired=!!(doc.documentElement&&doc.documentElement.hasAttribute&&doc.documentElement.hasAttribute('data-task-instruction-pages'));
     let openingPage=null;
     const openingStarted=()=>!openingRequired||!!(openingPage&&openingPage.started());
     const TAP_SLOP_PX = 8;
     const ITEM_FILL = 'rgb(245, 247, 250)', PATH_FILL = 'rgb(205, 209, 215)', HOVER_FILL = 'rgb(194, 222, 255)';
     const now = () => win.performance.now();
-    let width = 0, height = 0, hovered = null, pressed = null, down = null, tap = false, finished = false, frame = 0, aborted = false;
+    let width = 0, height = 0, hovered = null, pressed = null, down = null, tap = false, finished = false, frame = 0, aborted = false, transitioning=false, transitionTimer=null, pendingVisibleAction=null, waitingRetry=false;
     const activeFlow=()=>!win.SurfaceInputsDogfood||!win.SurfaceInputsDogfood.isGuided()||win.SurfaceInputsDogfood.active('menu');
     const horizontalResults=[];
     let horizontal=null;
@@ -23,7 +25,7 @@
     const state = new MenuTrials(at => {
         horizontalResults[state.targetIndex]=horizontalMetrics();
         finished = true;
-        win.setTimeout(() => {if(!aborted&&activeFlow())win.SurfaceInputsPathResults.complete('stp_cascading_menu', 'Menus', enrichedRows(at));}, 300);
+        showComplete(at,true);
     });
 
     const rowHeight = () => Math.min(36, height / 10);
@@ -75,13 +77,12 @@
     }
     function render() {
         doc.getElementById('requested-path').textContent = state.requestedPath;
-        doc.getElementById('status').textContent = state.feedback;
-        const m = state.snapshot();
-        doc.getElementById('counts').textContent = 'Selections: ' + (m.stp_menu_attempt_count || 0) +
-            ' · Wrong: ' + (m.stp_menu_wrong_selection_count || 0);
+        const feedback=state.feedback;
+        doc.getElementById('status').textContent = feedback==='Different option selected. Reopen the menu and try again.'
+            ? 'Different option selected. Try the requested path again.'
+            : feedback==='Menu closed. Reopen it to continue.' ? 'Menu reopened. Continue along the requested path.'
+            : feedback==='Open the menu to begin.' ? (transitioning?'Preparing the next path…':'Ready to follow the requested path.') : feedback;
         doc.getElementById('trial').textContent = 'Path ' + (state.targetIndex + 1) + ' of ' + state.depths.length;
-        button.textContent = state.resolved && !state.allCompleted ? 'Next path' : 'Open menu';
-        button.disabled = state.allCompleted || finished;
     }
     const redraw = () => { if (!frame) frame = win.requestAnimationFrame(draw); };
 
@@ -101,15 +102,15 @@
         const t = now();
         return event.timeStamp > t + 1 || event.timeStamp < (state.startedAtMs === null ? t : state.startedAtMs) - 1;
     }
-    function interrupt(reason='interrupted') { tap = false; state.interrupt();if(horizontal)horizontal.invalidate(reason);redraw(); }
+    function interrupt(reason='interrupted') { tap = false; state.interrupt();if(horizontal){if(reason==='stale_time')horizontal.invalidate(reason);else horizontal.discontinuity(reason);}redraw(); }
 
     canvas.addEventListener('pointermove', event => {
-        if (finished || !openingStarted()) return;
+        if (finished || transitioning || !openingStarted()) return;
         if (stale(event)) { interrupt('stale_time'); return; }
         const p = local(event);
         if (down && Math.hypot(p.x - down.x, p.y - down.y) > TAP_SLOP_PX) tap = false;
         // Hover only: the native task measures motion with no button held.
-        if (event.pointerType !== 'mouse' || event.buttons !== 0) {if(horizontal)horizontal.invalidate(event.pointerType!=='mouse'?'non_mouse_input':'button_held');return;}
+        if (event.pointerType !== 'mouse' || event.buttons !== 0) {if(horizontal)horizontal.discontinuity(event.pointerType!=='mouse'?'non_mouse_input':'button_held');return;}
         const t = now();
         if(horizontal)horizontal.sample(p.x,t,state.visibleLevels,p.y);
         state.move(p.x, p.y, t);
@@ -119,19 +120,19 @@
         redraw();
     });
     canvas.addEventListener('pointerdown', event => {
-        if (finished || !openingStarted()) return;
+        if (finished || transitioning || !openingStarted()) return;
         if (stale(event)) { interrupt('stale_time'); return; }
         if (!event.isPrimary) { tap = false; return; }
         if (event.button !== 0) return;
         down = local(event);
         pressed = hit(down.x, down.y);
         tap = true;
-        if (event.pointerType !== 'mouse') {state.interrupt();if(horizontal)horizontal.invalidate('non_mouse_input');}
+        if (event.pointerType !== 'mouse') {state.interrupt();if(horizontal)horizontal.discontinuity('non_mouse_input');}
         redraw();
     });
-    canvas.addEventListener('pointercancel', () => { tap = false; down = null;if(horizontal)horizontal.invalidate('pointer_cancelled'); });
+    canvas.addEventListener('pointercancel', () => { tap = false; down = null;if(horizontal)horizontal.discontinuity('pointer_cancelled'); });
     canvas.addEventListener('pointerup', event => {
-        if (finished || !openingStarted() || !event.isPrimary || event.button !== 0) return;
+        if (finished || transitioning || !openingStarted() || !event.isPrimary || event.button !== 0) return;
         if (stale(event)) { interrupt('stale_time'); return; }
         const p = local(event);
         if (tap && same(hit(p.x, p.y), pressed)) {
@@ -139,40 +140,92 @@
             const resolved=state.resolved;
             if (pressed) state.select(pressed.level, pressed.item, t); else state.dismiss(t);
             if(horizontal){
+                if(event.pointerType==='mouse'&&pressed&&pressed.level===0&&pressed.item===MENU_PATH[0]&&state.visibleLevels>=2)horizontal.anchor(p.x,t,state.visibleLevels,p.y);
                 if(!resolved&&state.resolved)horizontalResults[state.targetIndex]=horizontalMetrics();
                 if(state.visibleLevels===0&&!state.resolved)horizontal.discontinuity(pressed?'wrong_selection':'menu_dismissed');
                 horizontal.visibility(state.visibleLevels);
             }
+            if(!resolved&&state.resolved&&!state.allCompleted)showComplete(t,false);
+            else if(state.visibleLevels===0&&!state.resolved)reopenRoot(t);
             hovered = hit(p.x, p.y);
         }
         tap = false; down = null;
         redraw();
     });
-    canvas.addEventListener('pointerleave', () => { hovered = null; state.interrupt();if(horizontal)horizontal.invalidate('pointer_left');redraw(); });
+    canvas.addEventListener('pointerleave', () => { hovered = null; state.interrupt();if(horizontal)horizontal.discontinuity('pointer_left');redraw(); });
     win.addEventListener('blur', () => interrupt('focus_lost'));
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) interrupt('document_hidden'); });
 
-    function openMenu() {
-        if(!openingStarted()||finished||aborted||!activeFlow())return false;
+    function startPath(fromOpening=false) {
+        if((!fromOpening&&!openingStarted())||finished||aborted||!activeFlow())return false;
         win.SurfaceInputsPathResults.canBegin();
-        if (state.resolved) {state.next();horizontal=null;} else {
-            if(!horizontal){
-                const range=level=>({top:itemBounds(level,0).top,bottom:itemBounds(level,MENU_LABELS[level].length-1).bottom});
-                horizontal=new win.SurfaceInputsMenuHorizontal.MenuHorizontalTravel(width,state.depth,{first:range(1),last:range(state.depth-1)});
-            }
-            horizontal.discontinuity('menu_reopened');state.open(now());
+        if(!horizontal){
+            const range=level=>({top:itemBounds(level,0).top,bottom:itemBounds(level,MENU_LABELS[level].length-1).bottom});
+            horizontal=new win.SurfaceInputsMenuHorizontal.MenuHorizontalTravel(width,state.depth,{first:range(1),last:range(state.depth-1)});
         }
-        hovered = null;
-        redraw();
+        horizontal.discontinuity('menu_reopened');
+        state.open(now());hovered=null;draw();
         return true;
     }
-    button.addEventListener('click', () => {
-        try{openMenu();}catch(error){doc.getElementById('status').textContent=error.message;}
+    function reopenRoot(at) {
+        if(finished||transitioning||aborted||!activeFlow())return;
+        const feedback=state.feedback;
+        state.open(at);state.feedback=feedback;hovered=null;
+        if(horizontal)horizontal.visibility(state.visibleLevels);
+    }
+    function showComplete(at,final) {
+        if(transitioning||aborted)return;
+        transitioning=true;tap=false;down=null;
+        toast.hidden=false;
+        transitionTimer=win.setTimeout(()=>{
+            transitionTimer=null;
+            const continueTask=()=>{
+                if(aborted||!activeFlow())return;
+                if(doc.hidden){pendingVisibleAction=continueTask;return;}
+                pendingVisibleAction=null;toast.hidden=true;
+                if(final){transitioning=false;win.SurfaceInputsPathResults.complete('stp_cascading_menu','Menus',enrichedRows(at));return;}
+                state.next();horizontal=null;hovered=null;render();
+                // Lay out the next cue before creating its geometry-dependent accumulator.
+                const openNext=()=>{
+                    if(aborted||!activeFlow())return;
+                    if(doc.hidden){pendingVisibleAction=openNext;return;}
+                    pendingVisibleAction=null;resize();waitingRetry=true;resumePath();
+                };
+                frame=win.requestAnimationFrame(()=>{frame=0;openNext();});
+            };
+            continueTask();
+        },TOAST_MS);
+    }
+    function resumePath() {
+        if(!waitingRetry||aborted||!activeFlow()||doc.hidden)return;
+        try{
+            win.SurfaceInputsPathResults.canBegin();
+            retry.hidden=true;render();resize();
+            if(!startPath())return;
+            waitingRetry=false;transitioning=false;
+        }catch(error){
+            transitioning=true;retry.hidden=false;
+            doc.getElementById('status').textContent=error.message+' The next path is not timed until it can start. Retry when ready.';
+        }
+    }
+    retry.addEventListener('click',resumePath);
+    win.addEventListener('surface-inputs-ack',resumePath);
+    win.addEventListener('surface-inputs-capabilities',resumePath);
+    function cancelTask() {
+        tap=false;down=null;state.interrupt();aborted=true;finished=true;transitioning=false;
+        if(transitionTimer!==null){win.clearTimeout(transitionTimer);transitionTimer=null;}
+        if(frame){win.cancelAnimationFrame(frame);frame=0;}
+        toast.hidden=true;pendingVisibleAction=null;waitingRetry=false;retry.hidden=true;
+    }
+    doc.addEventListener('visibilitychange',()=>{if(!doc.hidden&&pendingVisibleAction)pendingVisibleAction();});
+    win.addEventListener('dogfood-task-abort',cancelTask);
+    win.addEventListener('pagehide',cancelTask);
+    win.addEventListener('dogfood-menu-restored',()=>{
+        finished=true;transitioning=false;toast.hidden=true;pendingVisibleAction=null;waitingRetry=false;retry.hidden=true;
+        if(transitionTimer!==null){win.clearTimeout(transitionTimer);transitionTimer=null;}
+        if(frame){win.cancelAnimationFrame(frame);frame=0;}
     });
-
-    win.addEventListener('dogfood-task-abort',()=>{tap=false;down=null;state.interrupt();aborted=true;finished=true;button.disabled=true;if(frame){win.cancelAnimationFrame(frame);frame=0;}});
-    win.addEventListener('dogfood-menu-restored',()=>{finished=true;button.disabled=true;});
-    win.addEventListener('surface-inputs-mode',()=>{if(state.startedAtMs!==null&&!state.allCompleted&&win.SurfaceInputsPathResults.interruptedByNativeMode()){interrupt();finished=true;button.disabled=true;doc.getElementById('status').textContent='Native mode connected during this browser task. Reload and wait for v2 before starting Menu.';}});
+    win.addEventListener('surface-inputs-mode',()=>{if(state.startedAtMs!==null&&!state.allCompleted&&win.SurfaceInputsPathResults.interruptedByNativeMode()){interrupt();finished=true;transitioning=true;doc.getElementById('status').textContent='Native mode connected during this browser task. Reload and wait for v2 before starting Menu.';}});
     new win.ResizeObserver(resize).observe(canvas);
     resize();
     if(openingRequired){
@@ -186,12 +239,12 @@
             if(!flow||!flow.isGuided()){const group=doc.getElementById('menu-participant-group');if(group)identity.push(group);}
             openingPage=api.open({task:'menu',title:'Menu',content:[copy],identity,
                 canStart(){if(finished||aborted||!activeFlow())throw new Error('Menu is no longer the active task.');return win.SurfaceInputsPathResults.canBegin();},
-                onStart(){if(finished||aborted||!activeFlow())return false;return win.SurfaceInputsPathResults.canBegin();},focus(){button.focus();}});
+                onStart(){return startPath(true);},focus(){const active=doc.activeElement;if(active&&typeof active.blur==='function')active.blur();}});
         }catch(error){
-            button.disabled=true;
+            finished=true;
             let failure=doc.getElementById('task-instructions');if(!failure){failure=doc.createElement('section');failure.id='task-instructions';doc.body.appendChild(failure);}
             const message=doc.createElement('p');message.textContent=error.message;message.setAttribute('role','alert');
             const home=doc.createElement('a');home.href='../index.html';home.textContent='Home';failure.appendChild(message);failure.appendChild(home);
         }
-    }
+    }else{try{startPath(true);}catch(error){doc.getElementById('status').textContent=error.message;}}
 })(window);
