@@ -11,8 +11,8 @@ Hunt-and-peck and Menu are stages four and five of **Start Dogfooding**, after T
 
 ## Menu
 
-- Reach Menu after H&P feedback. Complete the original 3-level then 5-level gray paths. Hover opens submenus; a terminal selection completes each target. Wrong selections and empty-space dismissals remain separate measurements.
-- Browser and APK retain local results and send full two-target JSON plus separate Likert/freeform feedback to the task-specific Menu Form. APK keeps its two Arcade UXR observations and feedback. DEV optionally adds two touchpad `menu` JSON observations on an explicitly capable host; older v2 hosts stay Arcade-only. New rows also include clipped horizontal traversal from the first submenu's left boundary to the last submenu's first entry, excluding root approach and final-item interior, with unavailable values kept as null. See [migration details](MENU_INTENT_MIGRATION.md).
+- Reach Menu after H&P feedback. Complete the 3-level, 5-level and additional 5-level gray paths. Hover opens submenus; a terminal selection completes each target. Wrong selections and empty-space dismissals remain separate measurements.
+- Browser and APK retain local results and send full three-target JSON plus separate Likert/freeform feedback to the task-specific Menu Form. APK keeps three Arcade UXR observations and feedback. DEV optionally adds three touchpad `menu` JSON observations on an explicitly capable host; older v2 hosts stay Arcade-only. New rows also include clipped horizontal traversal from the first submenu's left boundary to the last submenu's first entry, excluding root approach and final-item interior, with unavailable values kept as null. See [migration details](MENU_INTENT_MIGRATION.md).
 - Only Menu feedback is final **Finish**. Receipt states and retries remain destination-specific; request sent or sink accepted does not establish server storage. See [Menu details](MENU_TASK.md).
 
 ## Preserved Files history

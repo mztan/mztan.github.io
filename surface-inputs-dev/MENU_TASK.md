@@ -4,7 +4,7 @@ Final guided stage: `touchpad/menu.html`. It replaces Files in new DEV dogfood r
 
 ## Source and measurements
 
-`menu-tasks.js` copies only `MENU_LABELS`, `MENU_PATH`, `row`, `finite` and `MenuTrials` from `jvision/path-tasks.js` at `838490499214242c4476c4a2708a9019c556f564`. The driver preserves original canvas geometry/paint, eight-pixel tap slop, hover-open behavior, terminal selection counts, wrong selections, dismissals and cursor-trace eligibility. There are two paths: **3 levels**, then **5 levels**. Direct touch/pen or stale/interrupted input invalidates cursor distance without inventing zero travel. These are prescribed app-output outcomes, not detector accuracy or inferred intent.
+`menu-tasks.js` preserves `MENU_LABELS`, `MENU_PATH`, `row`, `finite` and the `MenuTrials` scoring methods from `jvision/path-tasks.js` at `838490499214242c4476c4a2708a9019c556f564`, with validated caller-selected path depths. The default constructor remains the original two-path profile for historical fixtures. The DEV driver explicitly uses frozen `MENU_TASK_DEPTHS`: **3 levels**, **5 levels**, then another **5-level** path with the same prescribed gray trail. The driver preserves original canvas geometry/paint, eight-pixel tap slop, hover-open behavior, terminal selection counts, wrong selections, dismissals and cursor-trace eligibility. Each path retains independent timing and target index. Direct touch/pen or stale/interrupted input invalidates cursor distance without inventing zero travel. These are prescribed app-output outcomes, not detector accuracy or inferred intent.
 
 ## Independent deliveries
 

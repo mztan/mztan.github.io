@@ -85,7 +85,7 @@ function page(canvasId, globals = {}) {
     return { win, element, radios, form, pointer, wheel, flush, saved, tick: ms => { clock += ms; }, now: () => clock };
 }
 
-test('menu page: wrong pick, two paths, standard feedback and saved local results', () => {
+test('menu page: wrong pick, three paths, standard feedback and saved local results', () => {
     const p = page('menu-canvas');
     const { MENU_LABELS, MENU_PATH } = p.win.SurfaceInputsMenuTasks;
     const W = 1000, H = 600, rh = Math.min(36, H / 10), cw = W / 5, tops = [];
@@ -102,13 +102,13 @@ test('menu page: wrong pick, two paths, standard feedback and saved local result
     assert.equal(p.element('status').textContent, '✓ Complete');
     assert.equal(p.element('menu-complete-toast').hidden,false);
     p.tick(600);p.flush();
-    assert.equal(p.element('trial').textContent,'Path 2 of 2');
+    assert.equal(p.element('trial').textContent,'Path 2 of 3');
     assert.equal(p.element('requested-path').textContent, 'File → New → Document → 5×8 → Pageless');
     // Click on empty space dismisses without counting a wrong selection.
     p.pointer('pointerdown', 990, 590, { buttons: 1 }); p.pointer('pointerup', 990, 590);
     assert.match(p.element('status').textContent, /Menu reopened/);
     hover(0, 2); hover(1, 0); hover(2, 1); hover(3, 2); click(4, 1);
-    p.flush();
+    p.flush();finishThird(p);
     assert.equal(p.element('completion').hidden, false);
     assert.equal(p.element('completion-title').textContent, 'Feedback');
     assert.equal(p.element('completion-status').textContent, '');
@@ -125,7 +125,7 @@ test('menu page: wrong pick, two paths, standard feedback and saved local result
     assert.equal(run.ease, 4);
     assert.equal(run.comment, 'Fixture Menu feedback');
     const [shallow, deep] = run.targets;
-    assert.deepEqual([shallow.status, deep.status], ['completed', 'completed']);
+    assert.deepEqual(run.targets.map(row=>row.status), ['completed', 'completed', 'completed']);
     assert.equal(shallow.metrics.stp_menu_attempt_count, 2);
     assert.equal(shallow.metrics.stp_menu_wrong_selection_count, 1);
     assert.equal(shallow.metrics.stp_menu_first_attempt_success, 0);
@@ -152,7 +152,7 @@ test('menu page: direct touch still selects but invalidates that path\'s cursor 
     hover(0, 2); hover(1, 0); click(2, 1);
     p.tick(600);p.flush();
     hover(0, 2); hover(1, 0); hover(2, 1); hover(3, 2); click(4, 1);
-    p.flush();
+    p.flush();finishThird(p);
     p.element('completion-skip').click();
     const [shallow, deep] = p.saved()[0].targets;
     assert.equal(shallow.trace_valid, false);
@@ -167,7 +167,7 @@ test('menu page: stale pointer and pen interruption omit cursor distance without
         p.pointer('pointerup',100,90,extra);
         const {MENU_PATH}=p.win.SurfaceInputsMenuTasks;
         const choose=depth=>{for(let l=0;l<depth;l++){const tops=[0,72,72,108,180],x=l*200+100,y=tops[l]+MENU_PATH[l]*36+18;p.pointer('pointermove',x-8,y);p.pointer('pointermove',x,y);if(l===depth-1){p.pointer('pointerdown',x,y,{buttons:1});p.pointer('pointerup',x,y);}}};
-        choose(3);p.tick(600);p.flush();choose(5);p.flush();p.element('completion-skip').click();
+        choose(3);p.tick(600);p.flush();choose(5);p.flush();finishThird(p);p.element('completion-skip').click();
         const saved=p.saved();assert.equal(saved.length,1);assert.equal(saved[0].targets[0].status,'completed');assert.equal(saved[0].targets[0].trace_valid,false);assert(!('total_cursor_distance_px' in saved[0].targets[0].metrics));
     }
 });
@@ -200,10 +200,10 @@ function chooseMenu(p,depth){
 test('Menu auto opens, blocks toast input and starts the next clock after the transition',()=>{
     const p=page('menu-canvas'),model=p.win.testMenuModel;
     assert.equal(model.visibleLevels,1);assert.equal(model.startedAtMs,1000);
-    chooseMenu(p,3);const first=model.results[0];assert.equal(p.element('menu-complete-toast').hidden,false);assert.equal(p.element('trial').textContent,'Path 1 of 2');
+    chooseMenu(p,3);const first=model.results[0];assert.equal(p.element('menu-complete-toast').hidden,false);assert.equal(p.element('trial').textContent,'Path 1 of 3');
     p.pointer('pointerdown',100,20,{buttons:1});p.pointer('pointerup',100,20);assert.equal(model.results.length,1);assert.deepEqual(model.results[0],first);
-    p.tick(600);p.flush();assert.equal(model.targetIndex,1);assert.equal(model.visibleLevels,1);assert.equal(model.startedAtMs,p.now());assert.equal(p.element('trial').textContent,'Path 2 of 2');assert.equal(p.saved().length,0);
-    chooseMenu(p,5);const second=model.results[1];p.tick(600);p.flush();assert.equal(p.saved().length,1);assert.equal(p.saved()[0].targets[1].elapsed_ms,second.elapsed_ms);assert.deepEqual(model.results[0],first);
+    p.tick(600);p.flush();assert.equal(model.targetIndex,1);assert.equal(model.visibleLevels,1);assert.equal(model.startedAtMs,p.now());assert.equal(p.element('trial').textContent,'Path 2 of 3');assert.equal(p.saved().length,0);
+    chooseMenu(p,5);const second=model.results[1];p.tick(600);p.flush();assert.equal(p.saved().length,0);assert.equal(model.targetIndex,2);assert.equal(p.element('completion').hidden,true);finishThird(p);assert.equal(p.saved().length,1);assert.equal(p.saved()[0].targets[1].elapsed_ms,second.elapsed_ms);assert.deepEqual(model.results[0],first);
 });
 test('failed second-path preflight has an explicit recovery with a fresh clock and intact first row',()=>{
     const p=page('menu-canvas'),model=p.win.testMenuModel;chooseMenu(p,3);const first=model.results[0],original=p.win.SurfaceInputsPathResults.canBegin;
@@ -211,9 +211,12 @@ test('failed second-path preflight has an explicit recovery with a fresh clock a
     assert.equal(model.targetIndex,1);assert.equal(model.startedAtMs,null);assert.equal(model.visibleLevels,0);assert.equal(p.element('menu-resume').hidden,false);assert.match(p.element('status').textContent,/not timed/);assert.equal(p.saved().length,0);
     p.tick(9000);p.win.SurfaceInputsPathResults.canBegin=original;p.element('menu-resume').click();assert.equal(model.visibleLevels,1);assert.equal(model.startedAtMs,p.now());assert.equal(p.element('menu-resume').hidden,true);assert.deepEqual(model.results[0],first);
 });
+test('third-path readiness retry preserves both completed rows and excludes the blocked wait',()=>{
+    const p=page('menu-canvas'),model=p.win.testMenuModel;chooseMenu(p,3);p.tick(600);p.flush();chooseMenu(p,5);const before=JSON.stringify(model.results),original=p.win.SurfaceInputsPathResults.canBegin;p.win.SurfaceInputsPathResults.canBegin=()=>{throw Error('fixture third-path blocked');};p.tick(600);p.flush();assert.equal(model.targetIndex,2);assert.equal(model.startedAtMs,null);assert.equal(p.saved().length,0);p.tick(9000);p.win.SurfaceInputsPathResults.canBegin=original;p.element('menu-resume').click();assert.equal(model.startedAtMs,p.now());assert.equal(JSON.stringify(model.results),before);finishThird(p);assert.equal(p.saved()[0].targets.length,3);
+});
 test('abort and pagehide cancel completion toasts without next paths or late results',()=>{
-    for(const event of ['dogfood-task-abort','pagehide'])for(const final of [false,true]){
-        const p=page('menu-canvas'),model=p.win.testMenuModel;chooseMenu(p,3);if(final){p.tick(600);p.flush();chooseMenu(p,5);}
+    for(const event of ['dogfood-task-abort','pagehide'])for(const target of [0,1,2]){
+        const p=page('menu-canvas'),model=p.win.testMenuModel;chooseMenu(p,3);for(let index=0;index<target;index++){p.tick(600);p.flush();chooseMenu(p,5);}
         const index=model.targetIndex;p.win.dispatch({type:event});p.tick(1000);p.flush();assert.equal(model.targetIndex,index);assert.equal(p.saved().length,0);assert.equal(p.element('menu-complete-toast').hidden,true);
     }
 });
@@ -225,7 +228,7 @@ test('wrong submenu selection after horizontal traversal begins reopens without 
     const p=page('menu-canvas');
     p.pointer('pointermove',92,90);p.pointer('pointermove',100,90);
     p.pointer('pointermove',292,126);p.pointer('pointermove',300,126);p.pointer('pointerdown',300,126,{buttons:1});p.pointer('pointerup',300,126);
-    assert.equal(p.win.testMenuModel.visibleLevels,1);assert.equal(p.win.testMenuModel.startedAtMs,1000);chooseMenu(p,3);p.tick(600);p.flush();chooseMenu(p,5);p.tick(600);p.flush();
+    assert.equal(p.win.testMenuModel.visibleLevels,1);assert.equal(p.win.testMenuModel.startedAtMs,1000);chooseMenu(p,3);p.tick(600);p.flush();chooseMenu(p,5);p.tick(600);p.flush();finishThird(p);
     const first=p.saved()[0].targets[0];assert.equal(first.metrics.stp_menu_wrong_selection_count,1);assert.equal(first.metrics.stp_menu_attempt_count,2);assert.equal(first.metrics.stp_menu_horizontal_actual_distance_px,null);assert.equal(first.metrics.stp_menu_horizontal_path_efficiency,null);assert.equal(first.metrics.stp_menu_horizontal_unavailable_reason,'wrong_selection');
 });
 test('clicking the gray root without a hover sample still establishes a real first-submenu crossing',()=>{
@@ -233,7 +236,7 @@ test('clicking the gray root without a hover sample still establishes a real fir
     p.pointer('pointerdown',100,90,{buttons:1});p.pointer('pointerup',100,90);
     p.pointer('pointermove',292,90);p.pointer('pointermove',300,90);
     p.pointer('pointermove',492,126);p.pointer('pointermove',500,126);p.pointer('pointerdown',500,126,{buttons:1});p.pointer('pointerup',500,126);
-    p.tick(600);p.flush();chooseMenu(p,5);p.tick(600);p.flush();
+    p.tick(600);p.flush();chooseMenu(p,5);p.tick(600);p.flush();finishThird(p);
     const first=p.saved()[0].targets[0];assert.equal(first.trace_valid,true);assert.equal(first.metrics.clicks_total,2);assert.equal(first.metrics.stp_menu_horizontal_trace_valid,true);assert.equal(first.metrics.stp_menu_horizontal_actual_distance_px,200);assert.equal(first.metrics.stp_menu_horizontal_path_efficiency,1);
 });
 test('continuous mouse overshoot before final submenu exists is counted rather than invalidated',()=>{
@@ -241,25 +244,26 @@ test('continuous mouse overshoot before final submenu exists is counted rather t
     p.pointer('pointermove',100,90);p.pointer('pointermove',500,90);p.pointer('pointermove',300,90);p.pointer('pointermove',500,126);p.pointer('pointerdown',500,126,{buttons:1});p.pointer('pointerup',500,126);
     p.tick(600);p.flush();
     p.pointer('pointermove',100,90);p.pointer('pointermove',300,90);p.pointer('pointermove',950,90);p.pointer('pointermove',500,126);p.pointer('pointermove',700,198);p.pointer('pointermove',900,234);p.pointer('pointerdown',900,234,{buttons:1});p.pointer('pointerup',900,234);
-    p.tick(600);p.flush();
+    p.tick(600);p.flush();finishThird(p);
     const rows=p.saved()[0].targets;
-    for(const row of rows){assert.equal(row.trace_valid,true);assert.equal(row.metrics.stp_menu_attempt_count,1);assert.equal(row.metrics.clicks_total,1);assert.equal(row.metrics.stp_menu_horizontal_trace_valid,true);assert.equal(row.metrics.stp_menu_horizontal_path_efficiency,.5);assert.equal(row.metrics.stp_menu_horizontal_unavailable_reason,null);}
+    for(const row of rows.slice(0,2)){assert.equal(row.trace_valid,true);assert.equal(row.metrics.stp_menu_attempt_count,1);assert.equal(row.metrics.clicks_total,1);assert.equal(row.metrics.stp_menu_horizontal_trace_valid,true);assert.equal(row.metrics.stp_menu_horizontal_path_efficiency,.5);assert.equal(row.metrics.stp_menu_horizontal_unavailable_reason,null);}
     assert.equal(rows[0].metrics.stp_menu_horizontal_actual_distance_px,400);assert.equal(rows[1].metrics.stp_menu_horizontal_actual_distance_px,1200);
 });
 test('excluded root held-button jitter does not poison a later observed mouse traversal',()=>{
     const p=page('menu-canvas');p.pointer('pointerdown',100,90,{buttons:1});p.pointer('pointermove',102,91,{buttons:1});p.pointer('pointerup',102,91);
     p.pointer('pointermove',292,90);p.pointer('pointermove',300,90);p.pointer('pointermove',492,126);p.pointer('pointermove',500,126);p.pointer('pointerdown',500,126,{buttons:1});p.pointer('pointerup',500,126);
-    p.tick(600);p.flush();chooseMenu(p,5);p.tick(600);p.flush();const first=p.saved()[0].targets[0];assert.equal(first.metrics.stp_menu_horizontal_trace_valid,true);assert.equal(first.metrics.stp_menu_horizontal_path_efficiency,1);
+    p.tick(600);p.flush();chooseMenu(p,5);p.tick(600);p.flush();finishThird(p);const first=p.saved()[0].targets[0];assert.equal(first.metrics.stp_menu_horizontal_trace_valid,true);assert.equal(first.metrics.stp_menu_horizontal_path_efficiency,1);
 });
 test('contact-only Menu input remains unavailable; held input after the first boundary stays invalid',()=>{
     const p=page('menu-canvas');
     const touch=depth=>{const {MENU_PATH}=p.win.SurfaceInputsMenuTasks,tops=[0,72,72,108,180];for(let l=0;l<depth;l++){const x=l*200+100,y=tops[l]+MENU_PATH[l]*36+18;p.pointer('pointerdown',x,y,{buttons:1,pointerType:'touch'});p.pointer('pointerup',x,y,{pointerType:'touch'});}};
-    touch(3);p.tick(600);p.flush();touch(5);p.tick(600);p.flush();
+    touch(3);p.tick(600);p.flush();touch(5);p.tick(600);p.flush();touch(5);p.tick(600);p.flush();
     for(const row of p.saved()[0].targets){assert.equal(row.trace_valid,false);assert.equal(row.metrics.stp_menu_horizontal_trace_valid,false);assert.equal(row.metrics.stp_menu_horizontal_actual_distance_px,null);assert.equal(row.metrics.stp_menu_horizontal_path_efficiency,null);}
-    const q=page('menu-canvas');q.pointer('pointermove',100,90);q.pointer('pointermove',300,90);q.pointer('pointerdown',300,90,{buttons:1});q.pointer('pointermove',302,91,{buttons:1});q.pointer('pointerup',302,91);q.pointer('pointermove',500,126);q.pointer('pointerdown',500,126,{buttons:1});q.pointer('pointerup',500,126);q.tick(600);q.flush();chooseMenu(q,5);q.tick(600);q.flush();
+    const q=page('menu-canvas');q.pointer('pointermove',100,90);q.pointer('pointermove',300,90);q.pointer('pointerdown',300,90,{buttons:1});q.pointer('pointermove',302,91,{buttons:1});q.pointer('pointerup',302,91);q.pointer('pointermove',500,126);q.pointer('pointerdown',500,126,{buttons:1});q.pointer('pointerup',500,126);q.tick(600);q.flush();chooseMenu(q,5);q.tick(600);q.flush();finishThird(q);
     const first=q.saved()[0].targets[0];assert.equal(first.metrics.stp_menu_horizontal_path_efficiency,null);assert.equal(first.metrics.stp_menu_horizontal_unavailable_reason,'button_held');
 });
+function finishThird(p){assert.equal(p.win.testMenuModel.targetIndex,2);chooseMenu(p,5);p.tick(600);p.flush();}
 test('Menu removes brand/button/counters from the DOM and reserves canonical layout with task-specific CSS',()=>{
     const html=fs.readFileSync(path.join(__dirname,'../touchpad/menu.html'),'utf8'),css=fs.readFileSync(path.join(__dirname,'../touchpad/menu-auto.css'),'utf8');
-    for(const old of ['class="brand"','id="menu-button"','id="counts"','Open menu</button>'])assert(!html.includes(old));assert(html.includes('id="trial">Path 1 of 2'));assert(html.includes('id="menu-complete-toast"'));assert(html.includes('menu-auto.css?v=menu-auto-1'));assert(css.includes('min-height:38px'));assert(css.includes('min-height:78px'));
+    for(const old of ['class="brand"','id="menu-button"','id="counts"','Open menu</button>'])assert(!html.includes(old));assert(html.includes('id="trial">Path 1 of 3'));assert(html.includes('id="menu-complete-toast"'));assert(html.includes('menu-auto.css?v=menu-auto-1'));assert(css.includes('min-height:38px'));assert(css.includes('min-height:78px'));
 });

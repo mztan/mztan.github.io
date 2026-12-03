@@ -10,7 +10,7 @@ test('Menu migration preserves every required typed family/metric/limit and old 
  assert.deepEqual(await conformanceFixtures(),JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/native-messages-v2.json'))));
 });
 test('original Menu model, paint and item geometry remain unchanged',()=>{
- assert.equal(fs.readFileSync(path.join(root,'menu-tasks.js'),'utf8'),old('menu-tasks.js'));
+ assert.equal(require('./menu-profile-fixture.js').restoreMenuConfiguration(fs.readFileSync(path.join(root,'menu-tasks.js'),'utf8')),old('menu-tasks.js'));
  const source=fs.readFileSync(path.join(root,'touchpad/menu-task.js'),'utf8'),before=old('touchpad/menu-task.js');
  const geometry=s=>s.slice(s.indexOf('    const rowHeight ='),s.indexOf('    function render()'));
  const clean=s=>s.replace("        if(aborted)return;\n",'');

@@ -10,7 +10,7 @@ Each environment remembers the entered unixname in an environment-scoped `localS
 2. Scrolling: six complete sets, six highlighted targets each (36 targets), then Next feedback.
 3. Typing: twenty prompts from the existing natural-language-with-punctuation corpus, then Next feedback.
 4. Hunt-and-peck typing: ten punctuation prompts with the prescribed index-or-middle-finger guidance, then Next feedback.
-5. Menu: two original cascading-menu paths (3 levels, then 5 levels), then Finish feedback.
+5. Menu: three cascading-menu paths (3 levels, then 5 levels, then a second 5-level path), then Finish feedback. Historical two-path records retain their original feedback/retry flow without a third-path backfill.
 
 Finish reaches a thank-you page with Return to main page. The development path alone has Skip task. Skips do not fabricate completed sets, ratings or metrics. Existing geometry, prompt corpus, calculations and timing remain unchanged. Startup and between-set setup flashes are suppressed; feedback stays visible through navigation, with errors instead of transient success text.
 

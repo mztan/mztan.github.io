@@ -5,7 +5,7 @@ function complete(api){const s=new api.MenuTrials();for(let i=0;i<2;i++){const t
 function memory(){const m=new Map();return{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};}
 
 test('Menu extraction retains exact original model and every original target measurement',()=>{
- const original=require('../../jvision/path-tasks.js');assert.equal(menu.MenuTrials.toString(),original.MenuTrials.toString());assert.deepEqual(menu.MENU_LABELS,original.MENU_LABELS);assert.deepEqual(menu.MENU_PATH,original.MENU_PATH);assert.deepEqual(complete(menu),complete(original));assert.deepEqual(complete(menu).map(r=>r.metrics.stp_menu_depth),[3,5]);
+ const original=require('../../jvision/path-tasks.js');assert.equal(require('./menu-profile-fixture.js').restoreMenuClass(menu.MenuTrials.toString()),original.MenuTrials.toString());assert.deepEqual(menu.MENU_LABELS,original.MENU_LABELS);assert.deepEqual(menu.MENU_PATH,original.MENU_PATH);assert.deepEqual(complete(menu),complete(original));assert.deepEqual(complete(menu).map(r=>r.metrics.stp_menu_depth),[3,5]);
 });
 
 test('new Menu registry entry leaves existing enabled HP and Files destination mappings untouched',()=>{
@@ -21,7 +21,7 @@ test('Menu storage cannot relabel or rehydrate retained Files payloads and outbo
  const api=paths.create(e.win,'stp_cascading_menu');assert.equal(api.restoreGuided(),false);assert.equal(api.current(),null);assert.equal(api.list().length,0);assert.equal(store.getItem(paths.storageKey),oldJson);
  store.setItem(paths.profiles.stp_cascading_menu.key,oldJson);assert.equal(api.restoreGuided(),false);assert.equal(api.current(),null);assert.equal(e.requests.length,0);assert.equal(store.getItem(paths.storageKey),oldJson);
  assert.throws(()=>api.complete('stp_file_drag',complete(menu)),/Unexpected/);
- assert.throws(()=>api.complete('stp_cascading_menu',[{attributes:{stp_target_kind:'file_drag'}},{attributes:{stp_target_kind:'file_drag'}}]),/original menu/);
+ assert.throws(()=>api.complete('stp_cascading_menu',[{attributes:{stp_target_kind:'file_drag'}},{attributes:{stp_target_kind:'file_drag'}}]),/prescribed menu/);
 });
 
 test('old v2 Files run restarts without changing old state, old results or collector receipts',()=>{

@@ -1,18 +1,26 @@
 /* Task-specific retained snapshots, Forms and native v2 Arcade JSON for Files and Menu.
  * Measurement rows come from the unchanged original task models. */
 (function (root, factory) {
-    const api = factory();
+    const api = factory(typeof module === 'object' && module.exports ? require('./menu-tasks.js') : root && root.SurfaceInputsMenuTasks);
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root && root.document) root.SurfaceInputsPathResults = api.mount(root);
-})(typeof window === 'undefined' ? null : window, function () {
+})(typeof window === 'undefined' ? null : window, function (menuTasks) {
     'use strict';
     const KEY = 'surface-inputs-dev-files-results-v1';
     const LIMIT = 50;
     const TASK = 'stp_file_drag';
     const PROFILES = {
         stp_file_drag: {stage:'files',key:KEY,count:3,title:'Files'},
-        stp_cascading_menu: {stage:'menu',key:'surface-inputs-dev-menu-results-v1',count:2,title:'Menus'}
+        stp_cascading_menu: {stage:'menu',key:'surface-inputs-dev-menu-results-v1',count:menuTasks&&menuTasks.MENU_TASK_DEPTHS&&menuTasks.MENU_TASK_DEPTHS.length,title:'Menus'}
     };
+    function menuRowsMatch(rows, depths) {
+        return Array.isArray(rows) && Array.isArray(depths) && rows.length===depths.length && rows.every((row,index)=>
+            row && row.index===index && row.count===depths.length && row.status==='completed' &&
+            row.attributes && row.attributes.stp_target_kind==='cascading_menu' && row.metrics && row.metrics.stp_menu_depth===depths[index]);
+    }
+    function retainedMenuRows(rows) {
+        return !!menuTasks && (menuRowsMatch(rows,menuTasks.MENU_LEGACY_DEPTHS)||menuRowsMatch(rows,menuTasks.MENU_TASK_DEPTHS));
+    }
     const clone = value => JSON.parse(JSON.stringify(value));
     function store(storage, key = KEY) {
         function list() {
@@ -72,6 +80,7 @@
     function create(win, taskId = TASK) {
         if (!Object.prototype.hasOwnProperty.call(PROFILES,taskId)) throw new Error('Unknown path-task results profile.');
         const profile = PROFILES[taskId];
+        if(taskId==='stp_cascading_menu'&&(!menuTasks||!Array.isArray(menuTasks.MENU_TASK_DEPTHS)||!Array.isArray(menuTasks.MENU_LEGACY_DEPTHS)))throw new Error('The Menu task profile is unavailable. Reload before starting.');
         const key = win.location && win.location.pathname && win.location.pathname.split('/')[1] === 'surface-inputs' ? profile.key.replace('surface-inputs-dev-', 'surface-inputs-') : profile.key;
         const local = store(win.localStorage, key), sdk = win.SurfaceInputsTransport;
         if (!sdk) throw new Error('The '+profile.title+' telemetry SDK is unavailable. Reload before starting.');
@@ -168,8 +177,9 @@
         function complete(task, rows) {
             if (!collecting()) throw new Error(''+profile.title+' was skipped or is no longer active.');
             if (task !== taskId) throw new Error('Unexpected path task.');
-            if (taskId === 'stp_cascading_menu' && (rows.length !== profile.count || rows.some(row=>row.attributes.stp_target_kind!=='cascading_menu'))) throw new Error('Menu results must contain the two original menu target rows.');
+            if(taskId==='stp_cascading_menu'&&run&&JSON.stringify(rows)!==JSON.stringify(run.targets))throw new Error('Retained target measurements are immutable.');
             if (!run) {
+                if(taskId==='stp_cascading_menu'&&!menuRowsMatch(rows,menuTasks.MENU_TASK_DEPTHS))throw new Error('Menu results must contain the three prescribed menu target rows in order.');
                 const id = guided()?flow().context(profile.stage):profile.stage+'_' + win.crypto.randomUUID();
                 run = { version: 1, id, task, recorded_at: new Date().toISOString(),
                     targets: clone(rows), participant_label: participant, ease: null, comment: '', rating_saved: false,
@@ -214,7 +224,7 @@
         function restoreGuided() {
             if (!guided() || !flow().active(profile.stage)) return false;
             const saved=local.list().find(record=>record.id===flow().context(profile.stage));
-            if (saved && saved.task===taskId && saved.targets.length===profile.count && (taskId!=='stp_cascading_menu'||saved.targets.every(row=>row.attributes&&row.attributes.stp_target_kind==='cascading_menu')) && saved.participant_label===flow().participant()) {
+            if (saved && saved.task===taskId && (taskId==='stp_cascading_menu'?retainedMenuRows(saved.targets):Array.isArray(saved.targets)&&saved.targets.length===profile.count) && saved.participant_label===flow().participant()) {
                 run=clone(saved);participant=run.participant_label;nativeStarted=run.native_required;menuIntentRequired=run.menu_intent_required===true;routeChosen=true;
             }
             flow().registerCompletionGate(profile.stage,{ready:nativeReady,retry:()=>{persist();receiptSaveFailed=false;send(true);notify();}});

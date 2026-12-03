@@ -2,7 +2,7 @@
  * space dismisses. Direct touch or pen invalidates the cursor trace, as in the native task. */
 (function (win) {
     'use strict';
-    const { MENU_LABELS, MENU_PATH, MenuTrials } = win.SurfaceInputsMenuTasks;
+    const { MENU_LABELS, MENU_PATH, MENU_TASK_DEPTHS, MenuTrials } = win.SurfaceInputsMenuTasks;
     const doc = win.document;
     const canvas = doc.getElementById('menu-canvas');
     const ctx = canvas.getContext('2d');
@@ -26,7 +26,7 @@
         horizontalResults[state.targetIndex]=horizontalMetrics();
         finished = true;
         showComplete(at,true);
-    });
+    }, MENU_TASK_DEPTHS);
 
     const rowHeight = () => Math.min(36, height / 10);
     const columnWidth = () => width / 5;
@@ -232,7 +232,7 @@
         try{
             const api=win.SurfaceInputsTaskInstructions;
             if(!api||typeof api.open!=='function')throw new Error('Task instructions could not load. Reload or return to the main page.');
-            const copy=doc.createElement('p');copy.id='menu-opening-instructions';copy.className='instructions';copy.textContent='Use the touchpad to follow the gray menu path. Hover over a gray item to open the next menu, then click the final item. Complete both paths.';
+            const copy=doc.createElement('p');copy.id='menu-opening-instructions';copy.className='instructions';copy.textContent='Use the touchpad to follow the gray menu path. Hover over a gray item to open the next menu, then click the final item. Complete all three paths.';
             const hint=doc.querySelector('.prompt .hint');
             if(hint){hint.style.visibility='hidden';hint.setAttribute('aria-hidden','true');}
             const flow=win.SurfaceInputsDogfood,identity=[];

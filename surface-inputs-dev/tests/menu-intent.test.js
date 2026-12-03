@@ -1,16 +1,16 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),{environment}=require('./harness.js'),sdk=require('../transport.js'),paths=require('../path-results.js'),{attach}=require('./files-form-fixture.js');
-const {MenuTrials,MENU_PATH}=require('../menu-tasks.js'),{MenuHorizontalTravel}=require('../menu-horizontal-metrics.js');
+const {MenuTrials,MENU_PATH,MENU_TASK_DEPTHS}=require('../menu-tasks.js'),{MenuHorizontalTravel}=require('../menu-horizontal-metrics.js');
 function setup(menu=true,bound=2048){const e=environment(),m=new Map();e.win.localStorage={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};attach(e.win,e.requests);e.port.capabilityBehavior='manual';e.load('transport.js');e.ready();const caps={version:1,type:'capabilities',id:e.port.controls.at(-1).id,supported_versions:[1,2],message_types:sdk.contract.message_types,intent_contract_version:1,touchpad_metric_families:[...sdk.contract.touchpad_metric_families,...(menu?['menu']:[])],limits:{...sdk.contract.limits,...(bound===null?{}:{menu_details_utf8_bytes:bound})}};e.port.receive(caps);return{...e,m,caps,api:paths.create(e.win,'stp_cascading_menu')};}
-function rows(){const s=new MenuTrials(),out=[];for(let i=0;i<2;i++){const at=i*1000,h=new MenuHorizontalTravel(1000,s.depth);s.open(at);h.sample(100,at,2);h.sample(300,at+1,2);h.visibility(s.depth);h.sample((s.depth-.5)*200,at+2,s.depth);for(let l=0;l<s.depth-1;l++)s.hover(l,MENU_PATH[l],at+10+l);s.select(s.depth-1,MENU_PATH[s.depth-1],at+20);out.push({...s.results.at(-1),metrics:{...s.results.at(-1).metrics,...h.metrics()}});s.next();}return out;}
+function rows(depths=MENU_TASK_DEPTHS){const s=new MenuTrials(undefined,depths),out=[];for(let i=0;i<depths.length;i++){const at=i*1000,h=new MenuHorizontalTravel(1000,s.depth);s.open(at);h.sample(100,at,2);h.sample(300,at+1,2);h.visibility(s.depth);h.sample((s.depth-.5)*200,at+2,s.depth);for(let l=0;l<s.depth-1;l++)s.hover(l,MENU_PATH[l],at+10+l);s.select(s.depth-1,MENU_PATH[s.depth-1],at+20);out.push({...s.results.at(-1),metrics:{...s.results.at(-1).metrics,...h.metrics()}});s.next();}return out;}
 const settle=()=>new Promise(r=>setImmediate(r));
 const wire=(details='{"details_version":1,target:{}}')=>({version:2,type:'touchpad',id:'menu-intent',task_id:'stp_cascading_menu',metric_family:'menu',elapsed_ms:123,details});
 test('Menu capability is optional: old v2 survives unchanged, bounded feature helper is conservative',()=>{
  for(const [family,bound,expected]of [[false,2048,false],[true,null,false],[true,2047,false],[true,2048,true],[true,4096,true]]){const e=setup(family,bound);assert.equal(e.win.SurfaceInputsTransport.getCapabilityState(),'v2');assert.equal(e.win.SurfaceInputsTransport.supportsMenuIntent(),expected);}
  assert.deepEqual(sdk.contract.touchpad_metric_families,['cursor_movement','clicks','drag','scrolling','zooming']);assert.equal(sdk.metrics.menu,undefined);assert.equal(sdk.contract.optional_limits.menu_details_utf8_bytes,2048);
 });
-test('preflight reserves four new-host or two old-host target slots and never changes a frozen route',()=>{
- for(const [cap,count]of [[true,4],[false,2]]){
+test('preflight reserves six new-host or three old-host target slots and never changes a frozen route',()=>{
+ for(const [cap,count]of [[true,6],[false,3]]){
   const e=setup(cap),seen=[],original=e.win.SurfaceInputsTransport.canQueue;
   e.win.SurfaceInputsTransport.canQueue=n=>{seen.push(n);return original(n);};e.api.canBegin('fixture_label');assert.equal(seen[0],count);
  }
@@ -27,14 +27,14 @@ test('Menu uses strict serialized JSON only, no typed cross-family keys or nativ
  assert.throws(()=>sdk.validate({...valid,details:{details_version:1}}));assert.throws(()=>sdk.validate({...valid,version:1,activity_id:'touchpad_targeting',task_id:undefined}));
  const e=setup(false);assert.throws(()=>e.win.SurfaceInputsTransport.submitTouchpad(valid),/not advertised/);assert.equal(e.win.SurfaceInputsTransport.pendingCount(),0);
 });
-test('new host receives two exact paired Menu JSON observations plus Arcade feedback; Form carries enrichment',async()=>{
+test('new host receives three exact paired Menu JSON observations plus Arcade feedback; Form carries enrichment',async()=>{
  const e=setup(),r=rows();e.api.canBegin('fixture_label');e.api.complete('stp_cascading_menu',r);e.api.rate(4,'fixture');await settle();
- const data=e.port.sent.filter(m=>m.type!=='ready');assert.equal(data.length,5);assert.equal(e.api.current().menu_intent_required,true);assert.equal(e.requests.length,2);
+ const data=e.port.sent.filter(m=>m.type!=='ready');assert.equal(data.length,7);assert.equal(e.api.current().menu_intent_required,true);assert.equal(e.requests.length,2);
  for(const row of r){const a=data.find(m=>m.id.endsWith('_target_'+row.index)&&m.type==='arcade'),t=data.find(m=>m.id.endsWith('_intent_target_'+row.index));assert.equal(t.type,'touchpad');assert.equal(t.metric_family,'menu');assert.equal(t.details,a.details);assert.deepEqual(JSON.parse(t.details),{details_version:1,target:row});assert.deepEqual(Object.keys(t).sort(),['version','type','id','task_id','metric_family','elapsed_ms','details'].sort());}
  const field=require('./files-form-fixture.js').config().fields;assert.deepEqual(JSON.parse(e.requests[0].options.body.get(field.results_json)).targets,r);
 });
 test('old host route freezes before collection even if capability later adds Menu; no historical backfill',async()=>{
- const e=setup(false);e.api.canBegin('fixture_label');e.win.SurfaceInputsTransport.supportsMenuIntent=()=>true;e.api.complete('stp_cascading_menu',rows());e.api.rate(4,'fixture');await settle();assert.equal(e.api.current().menu_intent_required,false);assert.equal(e.port.sent.filter(m=>m.type!=='ready').length,3);
+ const e=setup(false);e.api.canBegin('fixture_label');e.win.SurfaceInputsTransport.supportsMenuIntent=()=>true;e.api.complete('stp_cascading_menu',rows());e.api.rate(4,'fixture');await settle();assert.equal(e.api.current().menu_intent_required,false);assert.equal(e.port.sent.filter(m=>m.type!=='ready').length,4);
  const old=e.api.current();delete old.menu_intent_required;delete old.native_payloads;e.m.set(paths.profiles.stp_cascading_menu.key,JSON.stringify([old]));const n=e.port.sent.length;
  e.win.SurfaceInputsDogfood={isGuided:()=>true,active:t=>t==='menu',context:()=>old.id,participant:()=>old.participant_label,phase:()=> 'feedback',registerCompletionGate(){},feedbackDone(){}};
  const restored=paths.create(e.win,'stp_cascading_menu');assert(restored.restoreGuided());assert.equal(e.port.sent.length,n);restored.retry();assert(e.port.sent.slice(n).every(m=>m.type==='arcade'));assert.equal(e.requests.length,2);
@@ -42,7 +42,7 @@ test('old host route freezes before collection even if capability later adds Men
 test('reject only Menu intent and retry exactly that channel without resending accepted Arcade or Forms',async()=>{
  const e=setup();e.api.canBegin('fixture_label');e.api.complete('stp_cascading_menu',rows());e.api.rate(4,'fixture');await settle();const initial=e.port.sent.filter(m=>m.type!=='ready');
  const failed=initial.find(m=>m.type==='touchpad');for(const m of initial)e.port.receive({version:2,id:m.id,status:m===failed?'rejected':'accepted'});
- e.api.retry();await settle();assert.equal(e.port.sent.filter(m=>m.type!=='ready').length,6);assert.deepEqual(e.port.sent.at(-1),failed);assert.equal(e.requests.length,2);assert.equal(e.win.SurfaceInputsTransport.pendingCount(),1);
+ e.api.retry();await settle();assert.equal(e.port.sent.filter(m=>m.type!=='ready').length,8);assert.deepEqual(e.port.sent.at(-1),failed);assert.equal(e.requests.length,2);assert.equal(e.win.SurfaceInputsTransport.pendingCount(),1);
  e.port.receive({version:2,id:failed.id,status:'accepted'});assert(Object.values(e.api.current().native).every(s=>s==='accepted'));
 });
 test('historical Menu and Files can finish pending feedback without introducing routes or replaying results',async()=>{

@@ -1,10 +1,10 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {environment}=require('./harness.js'),flow=require('../dogfood-flow.js'),hp=require('../keyboard/hunt-peck-forms.js'),files=require('../path-results.js'),{attach}=require('./files-form-fixture.js'),profile=require('../keyboard/typing-task.js').profile({pathname:'/surface-inputs-dev/keyboard/index.html',search:'?task=hunt-and-peck'}),{MenuTrials,MENU_PATH}=require('../menu-tasks.js');
+const {environment}=require('./harness.js'),flow=require('../dogfood-flow.js'),hp=require('../keyboard/hunt-peck-forms.js'),files=require('../path-results.js'),{attach}=require('./files-form-fixture.js'),profile=require('../keyboard/typing-task.js').profile({pathname:'/surface-inputs-dev/keyboard/index.html',search:'?task=hunt-and-peck'}),{MenuTrials,MENU_PATH,MENU_TASK_DEPTHS}=require('../menu-tasks.js');
 function memory(){const m=new Map();return{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};}
 function state(stage,phase='idle'){return{version:3,id:'df_five_fixture',stage,participant:'five-fixture',session:'fixture',tasks:flow.tasks.map((task,i)=>({sets:i<stage?flow.sets[task]:0,phase:i<stage?'sent':i===stage?phase:'idle'}))};}
 function page(stage,search,phase='idle',native=false){const e=environment(search),storage=memory(),destinations=[];storage.setItem('arcade-dogfood-v3:surface-inputs-dev',JSON.stringify(state(stage,phase)));e.win.sessionStorage=storage;e.win.localStorage=memory();e.doc.currentScript={src:'https://mztan.github.io/surface-inputs-dev/dogfood-flow.js'};e.doc.readyState='loading';e.doc.documentElement.classList.contains=()=>false;e.win.location={origin:'https://mztan.github.io',pathname:'/surface-inputs-dev/'+(stage===4?'touchpad/menu.html':'keyboard/index.html'),href:'https://mztan.github.io/surface-inputs-dev/keyboard/index.html'+search,search,assign:u=>destinations.push(u),replace:u=>destinations.push(u)};e.load('transport.js');if(native){e.port.capabilityBehavior='v2';e.ready();}attach(e.win,e.requests);const api=flow.create(e.win);e.win.SurfaceInputsDogfood=api;return{...e,api,storage,destinations};}
-function rows(){const s=new MenuTrials();for(let i=0;i<2;i++){const at=i*1000;s.open(at);s.move(0,0,at+1);s.move(3,4,at+2);for(let l=0;l<s.depth-1;l++)s.hover(l,MENU_PATH[l],at+10+l);s.select(s.depth-1,MENU_PATH[s.depth-1],at+20);s.next();}return s.targetResults(3000);}
+function rows(){const s=new MenuTrials(undefined,MENU_TASK_DEPTHS);for(let i=0;i<MENU_TASK_DEPTHS.length;i++){const at=i*1000;s.open(at);s.move(0,0,at+1);s.move(3,4,at+2);for(let l=0;l<s.depth-1;l++)s.hover(l,MENU_PATH[l],at+10+l);s.select(s.depth-1,MENU_PATH[s.depth-1],at+20);s.next();}return s.targetResults(3000);}
 const settle=()=>new Promise(r=>setImmediate(r));
 
 test('v1 links restart at main without erasing old flow or any retained response',()=>{
@@ -38,7 +38,7 @@ test('Menu uses final flow context, holds until both destinations and rating, an
  const e=page(4,'?dogfood=df_five_fixture','idle',true),api=files.create(e.win,'stp_cascading_menu');api.restoreGuided();api.canBegin('ignored-label');api.complete('stp_cascading_menu',rows());await settle();assert.equal(e.api.getState().tasks[4].phase,'feedback');assert.equal(e.destinations.length,0);
  const id=api.current().id;assert.equal(id,'df_five_fixture_menu');assert.equal(api.current().participant_label,'five-fixture');
  api.rate(4,'fixture');await settle();assert.equal(e.destinations.length,0);
- const messages=e.port.sent.filter(m=>m.type==='arcade');assert.equal(messages.length,3);messages.forEach(m=>e.port.receive({version:2,id:m.id,status:'accepted'}));
+ const messages=e.port.sent.filter(m=>m.type==='arcade');assert.equal(messages.length,4);messages.forEach(m=>e.port.receive({version:2,id:m.id,status:'accepted'}));
  assert.equal(e.api.getState().stage,5);assert.equal(e.destinations.length,1);messages.forEach(m=>e.port.receive({version:2,id:m.id,status:'accepted'}));assert.equal(e.destinations.length,1);
 });
 
@@ -50,8 +50,8 @@ test('Menu abort blocks delayed completion and no result or feedback is emitted'
 test('restored Menu feedback requires explicit exact native retry and never reposts Forms',async()=>{
  const e=page(4,'?dogfood=df_five_fixture','idle',true),api=files.create(e.win,'stp_cascading_menu');api.restoreGuided();api.canBegin('five-fixture');api.complete('stp_cascading_menu',rows());api.rate(4,'fixture');await settle();
  const first=e.port.sent.filter(message=>message.type==='arcade').map(message=>JSON.parse(JSON.stringify(message))),postCount=e.requests.length;
- const restored=files.create(e.win,'stp_cascading_menu');assert(restored.restoreGuided());assert.equal(e.requests.length,postCount);assert.equal(e.port.sent.filter(message=>message.type==='arcade').length,3);
- restored.retry();assert.equal(e.port.sent.filter(message=>message.type==='arcade').length,6);assert.deepEqual(e.port.sent.filter(message=>message.type==='arcade').slice(3),first);assert.equal(e.requests.length,postCount);
+ const restored=files.create(e.win,'stp_cascading_menu');assert(restored.restoreGuided());assert.equal(e.requests.length,postCount);assert.equal(e.port.sent.filter(message=>message.type==='arcade').length,4);
+ restored.retry();assert.equal(e.port.sent.filter(message=>message.type==='arcade').length,8);assert.deepEqual(e.port.sent.filter(message=>message.type==='arcade').slice(4),first);assert.equal(e.requests.length,postCount);
 });
 
 test('dedicated Forms explicit retry stops after task abort without dropping retained records',async()=>{
