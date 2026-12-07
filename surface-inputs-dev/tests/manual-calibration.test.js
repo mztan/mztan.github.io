@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const flow=require('../dogfood-flow.js'),{environment}=require('./harness.js'),{base,restoreLauncher}=require('./dogfood-launcher-fixture.js');
 const env='surface-inputs-dev',stateKey='arcade-dogfood-v3:'+env,participantKey='arcade-participant-v1:'+env;
 const saved={version:3,id:'df_previous',stage:1,session:'fixture-session',participant:'fixture_user',tasks:flow.tasks.map((_,i)=>({sets:i===0?6:0,phase:i===0?'sent':'idle'}))};
-function fixture({existing=false,native=false,pathname='index.html',search='',marked=true}={}){
+function fixture({existing=false,native=false,pathname='index.html',search='',marked=true,environmentName=env}={}){
  const e=environment(search),session=new Map(),local=new Map(),destinations=[];let ids=0,pending=0,fail=false,focused=null;
  if(existing){session.set(stateKey,JSON.stringify(saved));local.set(participantKey,saved.participant);}
  const store=m=>({getItem:k=>m.get(k)||null,setItem(k,v){if(m===session&&fail)throw Error('Test storage unavailable');m.set(k,String(v));},removeItem:k=>m.delete(k)});
@@ -12,10 +12,10 @@ function fixture({existing=false,native=false,pathname='index.html',search='',ma
  for(const node of Object.values(nodes)){node.focus=()=>focused=node.id;node.blur=()=>{if(focused===node.id)focused=null;};}
  nodes['dogfood-calibration'].hidden=true;nodes['dogfood-landing'].hidden=false;nodes['calibration-next'].disabled=false;
  if(pathname!=='index.html')e.doc.getElementById=()=>null;
- const baseUrl='https://mztan.github.io/'+env+'/';e.win.location={pathname:'/'+env+'/'+pathname,href:baseUrl+pathname+search,search,assign:url=>destinations.push(url),replace:url=>destinations.push(url)};
+ const baseUrl='https://mztan.github.io/'+environmentName+'/';e.win.location={pathname:'/'+environmentName+'/'+pathname,href:baseUrl+pathname+search,search,assign:url=>destinations.push(url),replace:url=>destinations.push(url)};
  e.doc.currentScript={src:baseUrl+'dogfood-flow.js'};e.doc.readyState='loading';e.doc.documentElement.classList.contains=()=>false;e.doc.documentElement.hasAttribute=name=>marked&&pathname==='index.html'&&name==='data-dogfood-calibration';
  e.win.crypto.randomUUID=()=>String(++ids);e.win.sessionStorage=store(session);e.win.localStorage=store(local);e.win.SurfaceInputsTransport={usesNative:()=>native,pendingCount:()=>pending};
- const api=flow.create(e.win);e.doc.dispatchEvent({type:'DOMContentLoaded'});
+ const api=(environmentName==='surface-inputs'?require('../../surface-inputs/dogfood-flow.js'):flow).create(e.win);e.doc.dispatchEvent({type:'DOMContentLoaded'});
  return {e,nodes,session,local,destinations,api,ids:()=>ids,focused:()=>focused,fail:v=>fail=v,pending:v=>pending=v};
 }
 
@@ -51,8 +51,21 @@ test('standalone task links and saved guided task links never reopen calibration
 
 test('calibration is launcher-only and uses an unnamed, non-submitting, assistance-off field',()=>{
  const dir=path.join(__dirname,'..'),html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),tag=html.match(/<textarea\b[^>]*id="calibration-practice"[^>]*>/)[0];
- assert.match(html,/<section id="dogfood-calibration"[^>]* hidden>/);assert.match(html,/<button id="calibration-next" type="button">Next<\/button>/);assert.match(html,/dogfood-flow\.js\?v=manual-calibration-1/);
+ assert.match(html,/<section id="dogfood-calibration"[^>]* hidden>/);assert.match(html,/<button id="calibration-next" type="button">Next<\/button>/);assert.match(html,/dogfood-flow\.js\?v=manual-calibration-2/);
  assert.match(tag,/aria-label="Surface Keyboard test box"/);assert.match(tag,/aria-describedby="calibration-instructions"/);assert.doesNotMatch(html,/Practice typing|Practice text isn’t saved or submitted\./);
  assert(!/<form\b/.test(html));assert(!/\b(?:name|autofocus|form)\b/.test(tag));for(const flag of ['autocomplete="off"','autocorrect="off"','autocapitalize="off"','spellcheck="false"'])assert(tag.includes(flag));
  assert.equal(restoreLauncher(fs.readFileSync(path.join(dir,'dogfood-flow.js'),'utf8')),execFileSync('git',['show',base+':surface-inputs-dev/dogfood-flow.js'],{encoding:'utf8'}));
+});
+
+
+test('production opens identical calibration while DEV-only controls remain isolated',()=>{
+ const production=fixture({environmentName:'surface-inputs'}),nodes=production.nodes;
+ assert.equal(production.api.isDevelopment,false);
+ nodes['unix-name'].value='prod_fixture';nodes['start-dogfooding'].click();
+ assert.equal(nodes['dogfood-calibration'].hidden,false);assert.equal(production.ids(),0);assert.equal(production.session.size,0);
+ nodes['calibration-next'].click();assert.equal(production.destinations.length,1);assert.equal(new URL(production.destinations[0]).pathname,'/surface-inputs/touchpad/index.html');
+ assert.equal(JSON.parse(production.session.get('arcade-dogfood-v3:surface-inputs')).participant,'prod_fixture');assert.equal(production.session.has(stateKey),false);
+ const unsupported=fixture({environmentName:'surface-inputs-dev-preview'});unsupported.nodes['unix-name'].value='fixture_user';unsupported.nodes['start-dogfooding'].click();assert.equal(unsupported.nodes['dogfood-calibration'].hidden,true);assert.equal(unsupported.destinations.length,1);
+ for(const file of ['index.html','dogfood-flow.js','dogfood-calibration.css'])assert.deepEqual(fs.readFileSync(path.join(__dirname,'..',file)),fs.readFileSync(path.join(__dirname,'../../surface-inputs',file)),file);
+ const html=fs.readFileSync(path.join(__dirname,'../../surface-inputs/index.html'),'utf8');assert(!html.includes('Practice typing'));assert(!html.includes('calibration-privacy'));assert.match(html,/aria-label="Surface Keyboard test box"/);
 });

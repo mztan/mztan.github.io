@@ -88,6 +88,10 @@ The owner authorized promoting the reviewed current DEV runtime to PROD. This in
 
 Only24 reviewed runtime assets are copied. DEV, jvision, prompt corpora, capture/calculation code outside the explicit input-policy and Menu configuration changes, typed telemetry definitions and Form endpoints are unchanged. Native Android Main Menu and the APK are separate and unchanged by this promotion. Browser validation uses intercepted HTTP and mock native ports; it does not establish physical input or downstream receipt.
 
+## Manual Surface Keyboard check
+
+Start Dogfooding opens the same optional, untimed web practice box in DEV and PROD. Participants calibrate manually if needed; Next works with a blank box. The web app neither saves nor submits practice text. Direct task links and retained guided feedback bypass this check. This promotion does not change the task sequence, measurement, delivery, or native calibration shortcut.
+
 ## Credentials
 
 Never check tokens, key material or SSH-agent configuration into this repository. Use a repository-scoped deploy key or appropriately scoped credential outside the tree. An encrypted SSH key can persist on a development host, while its unlocked agent state ends on reboot/agent shutdown; unlock the existing key rather than generating replacements. Do not paste secrets into chat, scripts, commits, or build logs.

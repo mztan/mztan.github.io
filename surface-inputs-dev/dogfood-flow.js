@@ -104,7 +104,7 @@ function create(win){
   }
   if(start){
    const landing=doc.getElementById('landing-status');
-   const calibration=dev&&doc.documentElement.hasAttribute&&doc.documentElement.hasAttribute('data-dogfood-calibration');
+   const calibration=(dev||env==='surface-inputs')&&doc.documentElement.hasAttribute&&doc.documentElement.hasAttribute('data-dogfood-calibration');
    function launch(participant){
     const previous=state;
     state={version:3,id:'df_'+win.crypto.randomUUID(),stage:0,session:query.get('session_id')||'dogfood_'+new Date().toISOString().slice(0,10),participant,tasks:TASKS.map(()=>({sets:0,phase:'idle'}))};

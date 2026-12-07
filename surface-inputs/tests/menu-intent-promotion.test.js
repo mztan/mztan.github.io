@@ -9,7 +9,11 @@ test('PROD copies exactly the approved twenty-four current runtime assets; DEV r
  for(const file of ['MENU_INTENT_MIGRATION.md','MENU_TASK.md','DEV_TASKS.md','BRIDGE_CONTRACT.md'])assert.equal(fs.existsSync(path.join(root,'surface-inputs',file)),false,'DEV doc copied: '+file);
 });
 test('promotion preserves Menu model/paint, other task calculations/capture and collector URLs',()=>{
- for(const file of ['metrics.js','keyboard-capture.js','keyboard/typing-task.js','keyboard/hunt-peck-forms.js','files-forms-config.js','files-forms.js','post-task-feedback.js','dogfood-flow.js','task-instructions.js','task-instructions.css','touchpad/path-tasks.css','touchpad/files-task.js'])assert.deepEqual(read('surface-inputs',file),old('surface-inputs',file),file);
+ for(const file of ['metrics.js','keyboard-capture.js','keyboard/typing-task.js','keyboard/hunt-peck-forms.js','files-forms-config.js','files-forms.js','post-task-feedback.js','dogfood-flow.js','task-instructions.js','task-instructions.css','touchpad/path-tasks.css','touchpad/files-task.js']){
+  const actual=read('surface-inputs',file);
+  const preserved=file==='dogfood-flow.js'?Buffer.from(require('../../surface-inputs-dev/tests/dogfood-launcher-fixture.js').restoreLauncher(actual.toString())):actual;
+  assert.deepEqual(preserved,old('surface-inputs',file),file);
+ }
  assert.equal(require('./menu-profile-fixture.js').restoreMenuConfiguration(read('surface-inputs','menu-tasks.js').toString()),old('surface-inputs','menu-tasks.js').toString());
  assert.equal(require('./typing-input-policy-fixture.js').restoreAutocorrectConfiguration(read('surface-inputs','keyboard/script.js').toString()),old('surface-inputs','keyboard/script.js').toString());
  const before=JSON.parse(old('surface-inputs','telemetry-contract.json')),current=require('../telemetry-contract.json');for(const key of Object.keys(before))assert.deepEqual(current[key],before[key],key);

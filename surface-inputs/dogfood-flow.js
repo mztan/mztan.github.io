@@ -102,11 +102,45 @@ function create(win){
    for(const id of ['unix-name','button-pad-id']){const input=doc.getElementById(id);if(!input)continue;if(!input.value.trim()&&remembered){input.value=remembered;input.dispatchEvent(new win.Event('input',{bubbles:true}));}const save=()=>{try{const label=input.value.trim();if(participantValid(label))win.localStorage.setItem(participantKey,label);else win.localStorage.removeItem(participantKey);}catch(_){}};input.addEventListener('input',save);input.addEventListener('change',save);}
    if(query.has('dogfood_restart')){const landing=doc.getElementById('landing-status');if(landing)landing.textContent='The previous three-task, Files-stage or unavailable run cannot resume this Menu flow. Start a new run; saved responses are retained.';}
   }
-  if(start)start.addEventListener('click',()=>{
-   try{const input=doc.getElementById('unix-name'),participant=input?input.value.trim():'';if(!participantValid(participant)){doc.getElementById('landing-status').textContent='Enter your unixname to start dogfooding.';if(input)input.focus();return;}
-    state={version:3,id:'df_'+win.crypto.randomUUID(),stage:0,session:query.get('session_id')||'dogfood_'+new Date().toISOString().slice(0,10),participant,tasks:TASKS.map(()=>({sets:0,phase:'idle'}))};persist();try{win.localStorage.setItem(participantKey,participant);}catch(_){}readyAction(()=>win.location.assign(destination()));
-   }catch(error){doc.getElementById('landing-status').textContent=error.message;}
-  });
+  if(start){
+   const landing=doc.getElementById('landing-status');
+   const calibration=(dev||env==='surface-inputs')&&doc.documentElement.hasAttribute&&doc.documentElement.hasAttribute('data-dogfood-calibration');
+   function launch(participant){
+    const previous=state;
+    state={version:3,id:'df_'+win.crypto.randomUUID(),stage:0,session:query.get('session_id')||'dogfood_'+new Date().toISOString().slice(0,10),participant,tasks:TASKS.map(()=>({sets:0,phase:'idle'}))};
+    try{persist();}catch(error){state=previous;throw error;}
+    try{win.localStorage.setItem(participantKey,participant);}catch(_){}
+    readyAction(()=>win.location.assign(destination()));
+   }
+   function selectedParticipant(){
+    const input=doc.getElementById('unix-name'),participant=input?input.value.trim():'';
+    if(participantValid(participant))return participant;
+    landing.textContent='Enter your unixname to start dogfooding.';if(input)input.focus();return null;
+   }
+   if(calibration){
+    const entry=doc.getElementById('dogfood-landing'),pane=doc.getElementById('dogfood-calibration'),heading=doc.getElementById('calibration-heading'),text=doc.getElementById('calibration-practice'),next=doc.getElementById('calibration-next'),notice=doc.getElementById('calibration-status');
+    let participant=null;
+    start.addEventListener('click',()=>{
+     if(participant)return;
+     participant=selectedParticipant();if(!participant)return;
+     landing.textContent='';text.value='';entry.hidden=true;pane.hidden=false;status=notice;
+     doc.body.classList.add('dogfood-calibrating');heading.focus();
+    });
+    next.addEventListener('click',()=>{
+     if(!participant||next.disabled)return;
+     next.disabled=true;text.value='';text.blur();
+     try{launch(participant);}catch(error){next.disabled=false;show(error.message);}
+    });
+    win.addEventListener('pagehide',()=>{
+     if(!participant)return;
+     participant=null;text.value='';next.disabled=false;waiting=null;status=null;notice.textContent='';
+     pane.hidden=true;entry.hidden=false;doc.body.classList.remove('dogfood-calibrating');
+    });
+   }else start.addEventListener('click',()=>{
+    try{const participant=selectedParticipant();if(participant)launch(participant);}
+    catch(error){landing.textContent=error.message;}
+   });
+  }
   if(!run)return;
   if(!isGuided()){win.location.replace(new URL('index.html?dogfood_restart=1',base).href);return;}
   if(win.location.pathname.endsWith('/thanks.html')){if(state.stage!==TASKS.length)win.location.replace(destination());return;}
