@@ -1,0 +1,35 @@
+/* Considered: full-page checklist, overlaid setup prompt, single Arcade practice panel.
+ * Selected: single panel with existing navy/cream/coral, condensed heading and system body.
+ * A flat, quiet practice area; no extra dialog, decoration or animation. */
+.dogfood-home #dogfood-landing:not([hidden]) { display: contents; }
+.dogfood-home.dogfood-calibrating main {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 480px);
+  padding: 16px;
+  text-align: left;
+}
+#dogfood-calibration label { display: block; margin-bottom: 4px; }
+#dogfood-calibration p { margin: 0 0 12px; }
+#calibration-practice {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #47617a;
+  border-radius: 2px;
+  background: #142338;
+  color: #f2e8d0;
+  font: inherit;
+  resize: vertical;
+}
+#dogfood-calibration #calibration-privacy { margin: 8px 0 12px; font-size: 14px; }
+#dogfood-calibration #calibration-next { min-height: 44px; padding: 8px 24px; font-size: 18px; }
+#dogfood-calibration #calibration-status { margin: 0; }
+#dogfood-calibration #calibration-status:not(:empty) { margin-top: 8px; }
+@media (max-height: 420px) {
+  .dogfood-home.dogfood-calibrating main { padding: 12px 16px; }
+  #dogfood-calibration { line-height: 1.35; }
+  #dogfood-calibration h1 { margin-bottom: 8px; font-size: 26px; }
+  #dogfood-calibration p { margin-bottom: 8px; }
+  #dogfood-calibration #calibration-privacy { margin: 8px 0; }
+}

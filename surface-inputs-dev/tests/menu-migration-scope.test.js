@@ -17,6 +17,6 @@ test('original Menu model, paint and item geometry remain unchanged',()=>{
  assert.equal(clean(geometry(source)),clean(geometry(before)));
  for(const file of ['keyboard/script.js','metrics.js','keyboard-capture.js','keyboard/typing-task.js','keyboard/hunt-peck-forms.js','task-instructions.js','task-instructions.css','files-forms.js','files-forms-config.js','post-task-feedback.js','dogfood-flow.js','touchpad/files-task.js']){
   const actual=fs.readFileSync(path.join(root,file),'utf8');
-  assert.equal(file==='keyboard/script.js'?require('./typing-input-policy-fixture.js').restoreAutocorrectConfiguration(actual):actual,old(file),file);
+  assert.equal(file==='keyboard/script.js'?require('./typing-input-policy-fixture.js').restoreAutocorrectConfiguration(actual):file==='dogfood-flow.js'?require('./dogfood-launcher-fixture.js').restoreLauncher(actual):actual,old(file),file);
  }
 });

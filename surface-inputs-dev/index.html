@@ -1,5 +1,35 @@
 <!doctype html>
-<html lang="en" data-task-forms><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Surface Inputs Arcade</title>
-<script src="../environment.js" defer></script><script src="transport.js?v=menu-intent-1"></script><script src="transport-ui.js?v=dual-forms-6"></script>
-<link rel="stylesheet" href="dogfood-flow.css?v=prod-promotion-1"><script src="dogfood-flow.js?v=prod-promotion-1" defer></script>
-</head><body class="dogfood-home"><main><div id="unix-name-group" class="dogfood-identity"><label for="unix-name">Unixname</label><input id="unix-name" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" aria-describedby="landing-status"></div><button id="start-dogfooding" type="button">Start Dogfooding</button><p id="landing-status" role="status"></p></main></body></html>
+<html lang="en" data-task-forms data-dogfood-calibration>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Surface Inputs Arcade</title>
+  <script src="../environment.js" defer></script>
+  <script src="transport.js?v=menu-intent-1"></script>
+  <script src="transport-ui.js?v=dual-forms-6"></script>
+  <link rel="stylesheet" href="dogfood-flow.css?v=prod-promotion-1">
+  <link rel="stylesheet" href="dogfood-calibration.css?v=1">
+  <script src="dogfood-flow.js?v=manual-calibration-1" defer></script>
+</head>
+<body class="dogfood-home">
+  <main>
+    <section id="dogfood-landing">
+      <div id="unix-name-group" class="dogfood-identity">
+        <label for="unix-name">Unixname</label>
+        <input id="unix-name" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" aria-describedby="landing-status">
+      </div>
+      <button id="start-dogfooding" type="button">Start Dogfooding</button>
+      <p id="landing-status" role="status"></p>
+    </section>
+    <section id="dogfood-calibration" aria-labelledby="calibration-heading" hidden>
+      <h1 id="calibration-heading" tabindex="-1">Surface Keyboard check</h1>
+      <p id="calibration-instructions">Calibrate your Surface Keyboard if needed. Try typing below, or select Next to continue.</p>
+      <label for="calibration-practice">Practice typing</label>
+      <textarea id="calibration-practice" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="calibration-instructions calibration-privacy"></textarea>
+      <p id="calibration-privacy">Practice text isn’t saved or submitted.</p>
+      <button id="calibration-next" type="button">Next</button>
+      <p id="calibration-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

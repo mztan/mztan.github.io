@@ -16,5 +16,5 @@ test('CSS change stays on the primary Arcade Scroll page and does not change ref
  for(const file of ['touchpad/style_dc.css','touchpad/uxr/style_dc.css','touchpad/uxr/scroll.html','touchpad/arcade-targeting.css'])assert.equal(read(file),old(file),file);
 });
 test('Scroll success, target generation, audio timing, typed metrics and collectors remain byte-identical',()=>{
- for(const file of ['touchpad/scripts_dc.js','touchpad/scroll-audio.js','touchpad/event-logger.js','touchpad-observer.js','metrics.js','forms-config.js','task-uploads.js','dogfood-flow.js','post-task-feedback.js','transport.js'])assert.equal(read(file),old(file),file);
+ for(const file of ['touchpad/scripts_dc.js','touchpad/scroll-audio.js','touchpad/event-logger.js','touchpad-observer.js','metrics.js','forms-config.js','task-uploads.js','dogfood-flow.js','post-task-feedback.js','transport.js'])assert.equal(file==='dogfood-flow.js'?require('./dogfood-launcher-fixture.js').restoreLauncher(read(file)):read(file),old(file),file);
 });
