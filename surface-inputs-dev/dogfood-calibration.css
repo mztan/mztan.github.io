@@ -8,7 +8,6 @@
   padding: 16px;
   text-align: left;
 }
-#dogfood-calibration label { display: block; margin-bottom: 4px; }
 #dogfood-calibration p { margin: 0 0 12px; }
 #calibration-practice {
   box-sizing: border-box;
@@ -22,8 +21,7 @@
   font: inherit;
   resize: vertical;
 }
-#dogfood-calibration #calibration-privacy { margin: 8px 0 12px; font-size: 14px; }
-#dogfood-calibration #calibration-next { min-height: 44px; padding: 8px 24px; font-size: 18px; }
+#dogfood-calibration #calibration-next { min-height: 44px; margin-top: 12px; padding: 8px 24px; font-size: 18px; }
 #dogfood-calibration #calibration-status { margin: 0; }
 #dogfood-calibration #calibration-status:not(:empty) { margin-top: 8px; }
 @media (max-height: 420px) {
@@ -31,5 +29,4 @@
   #dogfood-calibration { line-height: 1.35; }
   #dogfood-calibration h1 { margin-bottom: 8px; font-size: 26px; }
   #dogfood-calibration p { margin-bottom: 8px; }
-  #dogfood-calibration #calibration-privacy { margin: 8px 0; }
 }

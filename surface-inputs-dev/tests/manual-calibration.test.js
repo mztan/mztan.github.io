@@ -52,6 +52,7 @@ test('standalone task links and saved guided task links never reopen calibration
 test('calibration is launcher-only and uses an unnamed, non-submitting, assistance-off field',()=>{
  const dir=path.join(__dirname,'..'),html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),tag=html.match(/<textarea\b[^>]*id="calibration-practice"[^>]*>/)[0];
  assert.match(html,/<section id="dogfood-calibration"[^>]* hidden>/);assert.match(html,/<button id="calibration-next" type="button">Next<\/button>/);assert.match(html,/dogfood-flow\.js\?v=manual-calibration-1/);
+ assert.match(tag,/aria-label="Surface Keyboard test box"/);assert.match(tag,/aria-describedby="calibration-instructions"/);assert.doesNotMatch(html,/Practice typing|Practice text isn’t saved or submitted\./);
  assert(!/<form\b/.test(html));assert(!/\b(?:name|autofocus|form)\b/.test(tag));for(const flag of ['autocomplete="off"','autocorrect="off"','autocapitalize="off"','spellcheck="false"'])assert(tag.includes(flag));
  assert.equal(restoreLauncher(fs.readFileSync(path.join(dir,'dogfood-flow.js'),'utf8')),execFileSync('git',['show',base+':surface-inputs-dev/dogfood-flow.js'],{encoding:'utf8'}));
 });
