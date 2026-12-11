@@ -65,8 +65,8 @@ test('production opens identical calibration while DEV-only controls remain isol
  nodes['unix-name'].value='prod_fixture';nodes['start-dogfooding'].click();
  assert.equal(nodes['dogfood-calibration'].hidden,false);assert.equal(production.ids(),0);assert.equal(production.session.size,0);
  nodes['calibration-next'].click();assert.equal(production.destinations.length,1);assert.equal(new URL(production.destinations[0]).pathname,'/surface-inputs/touchpad/index.html');
- assert.equal(JSON.parse(production.session.get('arcade-dogfood-v3:surface-inputs')).participant,'prod_fixture');assert.equal(production.session.has(stateKey),false);
+ const prodRun=JSON.parse(production.session.get('arcade-dogfood-v3:surface-inputs'));assert.equal(prodRun.participant,'prod_fixture');assert.equal(prodRun.singleHand,true);assert.equal(production.session.has(stateKey),false);
  const unsupported=fixture({environmentName:'surface-inputs-dev-preview'});unsupported.nodes['unix-name'].value='fixture_user';unsupported.nodes['start-dogfooding'].click();assert.equal(unsupported.nodes['dogfood-calibration'].hidden,true);assert.equal(unsupported.destinations.length,1);
- for(const file of ['index.html','dogfood-flow.js','dogfood-calibration.css'])assert.deepEqual(week50OrCurrent(file,name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8')),fs.readFileSync(path.join(__dirname,'../../surface-inputs',file),'utf8'),file);
+ for(const file of ['index.html','dogfood-flow.js','dogfood-calibration.css'])assert.deepEqual(week50OrCurrent(file,name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8')),week50OrCurrent(file,name=>fs.readFileSync(path.join(__dirname,'../../surface-inputs',name),'utf8')),file);
  const html=fs.readFileSync(path.join(__dirname,'../../surface-inputs/index.html'),'utf8');assert(!html.includes('Practice typing'));assert(!html.includes('calibration-privacy'));assert.match(html,/aria-label="Surface Keyboard test box"/);
 });

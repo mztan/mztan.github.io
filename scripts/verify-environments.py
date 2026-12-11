@@ -48,7 +48,22 @@ def main():
             relative = Path(path).relative_to('surface-inputs-dev')
             if relative.suffix == '.md' or relative.name == 'UPSTREAM.json' or relative.parts[0] == 'tests':
                 continue
-            assert (DEV / relative).read_bytes() == (PROD / relative).read_bytes(), (str(relative), 'Promotion runtime mismatch')
+            dev_bytes = (DEV / relative).read_bytes()
+            prod_bytes = (PROD / relative).read_bytes()
+            # Single-hand typing keeps exact environment gates and separate storage keys.
+            rewrites = {
+                'dogfood-flow.js': [(b'singleHand:dev', b"singleHand:env==='surface-inputs'")],
+                'keyboard/typing-task.js': [(b"=== 'surface-inputs-dev' &&", b"=== 'surface-inputs' &&")],
+                'keyboard/single-hand-results.js': [(b'surface-inputs-dev-single-hand-runs-v1', b'surface-inputs-single-hand-runs-v1')],
+                'post-task-feedback.js': [
+                    (b'surface-inputs-dev-single-hand-feedback-v1', b'surface-inputs-single-hand-feedback-v1'),
+                    (b"=== 'surface-inputs-dev' &&", b"=== 'surface-inputs' &&"),
+                ],
+            }
+            for old, new in rewrites.get(str(relative), []):
+                assert dev_bytes.count(old) == 1, (str(relative), 'Expected single environment rewrite')
+                dev_bytes = dev_bytes.replace(old, new)
+            assert dev_bytes == prod_bytes, (str(relative), 'Promotion runtime mismatch')
     subprocess.run(['git', 'diff', '--exit-code', '--', 'jvision/'], cwd=ROOT, check=True)
     subprocess.run(['git', 'diff', '--cached', '--exit-code', '--', 'jvision/'], cwd=ROOT, check=True)
     home = (DEV / 'index.html').read_text()

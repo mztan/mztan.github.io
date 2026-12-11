@@ -92,6 +92,10 @@ Only24 reviewed runtime assets are copied. DEV, jvision, prompt corpora, capture
 
 Start Dogfooding opens the same optional, untimed web practice box in DEV and PROD. Participants calibrate manually if needed; Next works with a blank box. The web app neither saves nor submits practice text. Direct task links and retained guided feedback bypass this check. This promotion does not change the task sequence, measurement, delivery, or native calibration shortcut.
 
+## Single-hand typing production promotion
+
+New PROD runs use Single-hand typing as the fourth stage, replacing Hunt-and-peck. Existing run state retains its original fourth task. The released runtime draws five existing corpus prompts per hand without replacement, uses left then right, and animates the hand reminder over prompts 1 and 6. Keyboard intent and Arcade results use the distinct `keyboard_single_hand` task ID; Arcade results label the requested hand. PROD's new results and feedback stores are separate from DEV. Browser-only runs stay local for this task; existing tasks and Forms destinations are unchanged. No APK or tracking-model rollout is part of this release.
+
 ## Credentials
 
 Never check tokens, key material or SSH-agent configuration into this repository. Use a repository-scoped deploy key or appropriately scoped credential outside the tree. An encrypted SSH key can persist on a development host, while its unlocked agent state ends on reboot/agent shutdown; unlock the existing key rather than generating replacements. Do not paste secrets into chat, scripts, commits, or build logs.

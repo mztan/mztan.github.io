@@ -6,9 +6,10 @@
 })(typeof window === 'undefined' ? null : window, function () {
     'use strict';
     const KEY = 'surface-inputs-dev-feedback-v1';
+    const SINGLE_HAND_KEY = 'surface-inputs-single-hand-feedback-v1';
     const LIMIT = 50;
     const ACTIVITIES = ['touchpad_targeting', 'touchpad_scrolling', 'keyboard_natural_language',
-        'keyboard_punctuation', 'keyboard_email', 'keyboard_password', 'keyboard_shortcuts', 'keyboard_arrows'];
+        'keyboard_single_hand', 'keyboard_punctuation', 'keyboard_email', 'keyboard_password', 'keyboard_shortcuts', 'keyboard_arrows'];
     const LABELS = ['Very difficult', 'Difficult', 'Neither easy nor difficult', 'Easy', 'Very easy'];
     const bytes = text => new TextEncoder().encode(text).length;
     function payload(activity, round, id, ease, comment) {
@@ -22,10 +23,10 @@
         if (bytes(JSON.stringify(result)) > 2048 || bytes(JSON.stringify(nativeDetails)) > 2048) throw new Error('Encoded feedback is too large. Please shorten it.');
         return result;
     }
-    function store(storage) {
+    function store(storage, key = KEY) {
         if (!storage) throw new Error('Local storage is unavailable.');
         function list() {
-            const value = storage.getItem(KEY);
+            const value = storage.getItem(key);
             const entries = value ? JSON.parse(value) : [];
             if (!Array.isArray(entries) || entries.length > LIMIT) throw new Error('Saved feedback is invalid; do not overwrite it.');
             return entries;
@@ -38,20 +39,29 @@
             const destinationState=deliveries || (index>=0?entries[index].deliveries:undefined);
             const entry = {message: JSON.parse(JSON.stringify(message)), status, ...(destinationState?{deliveries:JSON.parse(JSON.stringify(destinationState))}:{})};
             if (index < 0) entries.push(entry); else entries[index] = entry;
-            storage.setItem(KEY, JSON.stringify(entries));
+            storage.setItem(key, JSON.stringify(entries));
             return entry;
         }
         return {list, put, clear: ids => {
-            if (!ids) return storage.removeItem(KEY);
+            if (!ids) return storage.removeItem(key);
             const exported = new Set(ids);
-            storage.setItem(KEY, JSON.stringify(list().filter(entry => !exported.has(entry.message.id))));
+            storage.setItem(key, JSON.stringify(list().filter(entry => !exported.has(entry.message.id))));
         }};
+    }
+    function feedbackWire(message) {
+        return {version:2,type:'arcade',id:message.id,task_id:message.activity_id,event_name:'feedback_submitted',
+            task_context_id:message.round_id,details:{details_version:1,scope:message.scope,ratings:message.ratings,comment:message.comment}};
+    }
+    function submitNative(transport, message) {
+        if (message.activity_id !== 'keyboard_single_hand') return transport.submitFeedback(message);
+        transport.requireV2();
+        return transport.submitArcadeEvent(feedbackWire(message));
     }
     function retrySaved(saved, transport) {
         let count = 0, reason = '';
         try {
             for (const entry of saved.list().filter(entry => ['pending_native', 'native_rejected'].includes(entry.status))) {
-                transport.submitFeedback(entry.message); count++;
+                submitNative(transport, entry.message); count++;
             }
         } catch (error) { reason = error.message; }
         finally { transport.retryPending(); }
@@ -62,7 +72,8 @@
         let current = null, sequence = 0, container = null, returnFocus = null, background = [], exportedIds = [];
         const prefix = 'feedback_' + (win.crypto && win.crypto.randomUUID ? win.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
         let saved;
-        try { saved = store(win.localStorage); } catch (_) { /* explicit failure on Save, not task execution */ }
+        const singleHandPage = win.location?.pathname?.split('/')[1] === 'surface-inputs' && new URLSearchParams(win.location.search).get('task') === 'single-hand';
+        try { saved = store(win.localStorage, singleHandPage ? SINGLE_HAND_KEY : KEY); } catch (_) { /* explicit failure on Save, not task execution */ }
         const local = () => { if (!saved) throw new Error('Local storage is unavailable. Keep this page open; your feedback has not been saved.'); return saved; };
         const find = id => doc.getElementById(id);
         function status(text) { if (container) find('feedback-status').textContent = text; }
@@ -117,7 +128,7 @@
                 if(!win.SurfaceInputsTransport.usesNative()){browserUpload(current.message);return;}
                 try {
                     const transport = win.SurfaceInputsTransport;
-                    try { transport.submitFeedback(current.message); }
+                    try { submitNative(transport, current.message); }
                     finally { transport.retryPending(); }
                     status('');
                 } catch (error) { status(error.message + ' Your response is retained locally.'); }
@@ -227,10 +238,14 @@
                 const rating = container.querySelector('input[name="feedback-ease"]:checked');
                 const message = payload(current.activity, current.round, current.id, rating ? Number(rating.value) : null, find('feedback-comment').value);
                 const transport = win.SurfaceInputsTransport;
-                transport.validate(message);
+                const localOnly = message.activity_id === 'keyboard_single_hand';
+                if (localOnly) {
+                    const wire = feedbackWire(message);
+                    transport.validate({...wire,details:JSON.stringify(wire.details)});
+                } else transport.validate(message);
                 // Persist immutable data before enqueue; reload/export never pretends it was delivered.
-                const deliveries=win.SurfaceInputsTaskUploads?{forms:'pending',native:transport.usesNative()?'pending':'not_required',formsBlock:win.SurfaceInputsTaskUploads.reserveFeedbackContext(message)}:undefined;
-                local().put(message, deliveries?'dual_delivery':(transport.usesNative()?'pending_native':'saved_local'),deliveries);
+                const deliveries=!localOnly&&win.SurfaceInputsTaskUploads?{forms:'pending',native:transport.usesNative()?'pending':'not_required',formsBlock:win.SurfaceInputsTaskUploads.reserveFeedbackContext(message)}:undefined;
+                local().put(message, deliveries?'dual_delivery':(transport.usesNative()?'pending_native':localOnly?'browser_local_complete':'saved_local'),deliveries);
                 current.deliveries=deliveries;
                 current.message = message;
                 current.deliveryNative = transport.usesNative();
@@ -239,6 +254,7 @@
                 container.querySelectorAll('input[name="feedback-ease"]').forEach(input => { input.disabled = true; });
                 if(current.deliveries){submitFormsFeedback(true);return;}
                 if (!transport.usesNative()) {
+                    if (localOnly) {finishDelivery(message);return;}
                     if (win.SurfaceInputsTaskUploads) {browserUpload(message);return;}
                     status('Saved on this browser only. No feedback collector is configured; this has not been uploaded.');
                     container.querySelector('.feedback-panel').focus();
@@ -247,7 +263,7 @@
                 find('feedback-retry').hidden = false;
                 find('feedback-retry').focus();
                 status('');
-                try { transport.submitFeedback(message); }
+                try { submitNative(transport, message); }
                 catch (error) { status(error.message + ' Your response is retained locally; retry or export it.'); }
             } catch (error) { status(error.message); }
         }
@@ -299,7 +315,7 @@
                 if (!ACTIVITIES.includes(activity) || current) return;
                 const token = prefix + '_' + (++sequence).toString(36);
                 if (taskContextId && !/^[\x21-\x7e]{1,64}$/.test(taskContextId)) throw new Error('Invalid feedback task context');
-                if (!win.SurfaceInputsTransport.usesNative() && win.SurfaceInputsTaskUploads) taskContextId=win.SurfaceInputsDogfood&&win.SurfaceInputsDogfood.isGuided()?taskContextId:win.SurfaceInputsTaskUploads.blockForActivity(activity)||taskContextId;
+                if (!win.SurfaceInputsTransport.usesNative() && activity!=='keyboard_single_hand' && win.SurfaceInputsTaskUploads) taskContextId=win.SurfaceInputsDogfood&&win.SurfaceInputsDogfood.isGuided()?taskContextId:win.SurfaceInputsTaskUploads.blockForActivity(activity)||taskContextId;
                 let restored;try{restored=local().list().filter(entry=>entry.message&&entry.message.round_id===(taskContextId||token)&&entry.message.activity_id===activity).at(-1);}catch(_){}
                 current = {activity, round:taskContextId || token, id:restored?restored.message.id:token, message:restored?restored.message:null, restoredStatus:restored?restored.status:null, deliveries:restored?restored.deliveries:undefined};
                 win.setTimeout(() => {
@@ -331,7 +347,7 @@
                         find('feedback-retry-native').hidden=['accepted','not_required'].includes(current.deliveries.native);
                         status(current.deliveries.forms==='request_sent'?'Saved delivery state restored. Retry only pending native telemetry.':'Saved response restored. Retry only the pending destination; a sent Forms request is not a stored receipt.');
                         completeDualDelivery();
-                    }else if(current.message&&['native_sink_accepted','browser_request_sent'].includes(current.restoredStatus)&&win.SurfaceInputsDogfood&&win.SurfaceInputsDogfood.isGuided())finishDelivery(current.message);
+                    }else if(current.message&&['native_sink_accepted','browser_request_sent','browser_local_complete'].includes(current.restoredStatus)&&win.SurfaceInputsDogfood&&win.SurfaceInputsDogfood.isGuided())finishDelivery(current.message);
                 }, 0);
             }
         };
