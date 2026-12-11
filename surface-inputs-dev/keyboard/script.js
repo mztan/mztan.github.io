@@ -117,6 +117,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Array of prompts for the typing test - loaded from prompts.txt
     let originalPrompts = [];
+    let singleHandTrials = [];
 
     // Counters for tracking during a prompt
     let keyPressCount = 0;
@@ -227,10 +228,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Function to load prompts from the selected dataset file
     async function loadPromptsFromFile() {
-        if (singleHand) {
-            originalPrompts = taskProfile.trials.map(trial => trial.text);
-            return originalPrompts;
-        }
         try {
             const filename = getSelectedDatasetFile();
             const response = await fetch(filename);
@@ -238,6 +235,11 @@ document.addEventListener('DOMContentLoaded', async function () {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
             const text = await response.text();
+            if (singleHand) {
+                singleHandTrials = singleHand.readTrials(text);
+                originalPrompts = singleHandTrials.map(trial => trial.text);
+                return originalPrompts;
+            }
             // Split by lines and filter out empty lines
             originalPrompts = text.split('\n')
                 .map(line => line.trim())
@@ -255,12 +257,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Function to initialize prompts for testing (shuffle, limit, and update UI)
     function initializePromptsForTest() {
         // Create a fresh copy with index tracking
-        prompts = originalPrompts.map((text, index) => ({
-            text: text,
-            originalIndex: index,
-            ...(singleHand ? {hand:taskProfile.trials[index].hand} : {})
-        }));
-        if (!singleHand) shuffleArray(prompts);
+        if (singleHand) {
+            prompts = singleHand.shuffledBlocks(singleHandTrials.map((trial, originalIndex) => ({...trial, originalIndex})));
+        } else {
+            prompts = originalPrompts.map((text, originalIndex) => ({text, originalIndex}));
+            shuffleArray(prompts);
+        }
 
         // Limit to MAX_PROMPTS_PER_TEST prompts
         prompts = prompts.slice(0, maxPromptsPerTest);
@@ -1117,6 +1119,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Load prompts from file and initialize the app
     await loadPromptsFromFile();
+    if (singleHand && singleHandTrials.length !== taskProfile.promptCount) {
+        const message = document.createElement('p');
+        message.setAttribute('role', 'alert');
+        message.textContent = 'Single-hand prompts could not load. Reload to try again.';
+        document.body.appendChild(message);
+        return;
+    }
 
     // Add prompt words to dictionary after loading prompts
     addPromptWordsToDictionary();

@@ -2,12 +2,14 @@
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const {chromium}=require(process.env.ARCADE_PLAYWRIGHT_MODULE || 'playwright');
 const root=path.resolve(__dirname,'../..'), env='/surface-inputs-dev/', origin='https://mztan.github.io';
-const profile=require(root+env+'keyboard/single-hand-task.js').profile;
+const {profile, readTrials, shuffledBlocks}=require(root+env+'keyboard/single-hand-task.js');
+const trials=readTrials(fs.readFileSync(root+env+'keyboard/prompts/nat_lang_with_cap_punc.txt','utf8'));
 const contract=require(root+env+'telemetry-contract.json');
 const stateKey='arcade-dogfood-v3:surface-inputs-dev', runId='df_11111111-2222-4333-8444-555555555555';
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.txt':'text/plain','.svg':'image/svg+xml','.png':'image/png'};
 async function check(browser,native,width,height) {
  const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'}),page=await context.newPage();
+ const random=native?0:0.999, order=shuffledBlocks(trials,()=>random);
  const frames=[],errors=[],posts=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.exposeFunction('captureFixtureFrame',m=>frames.push(m));
@@ -19,7 +21,8 @@ async function check(browser,native,width,height) {
    if(!file.startsWith(root+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
    return route.fulfill({body:fs.readFileSync(file),contentType:types[path.extname(file)]||'application/octet-stream'});
  });
- await page.addInitScript(({native,contract,stateKey,runId})=>{
+ await page.addInitScript(({native,contract,stateKey,runId,random})=>{
+   Math.random=()=>random;
    if(!sessionStorage.getItem(stateKey))sessionStorage.setItem(stateKey,JSON.stringify({version:3,singleHand:true,id:runId,stage:3,session:'fixture',participant:'fixture_user',tasks:[{sets:6,phase:'sent'},{sets:6,phase:'sent'},{sets:1,phase:'sent'},{sets:0,phase:'idle'},{sets:0,phase:'idle'}]}));
    if(!native)return;
    addEventListener('DOMContentLoaded',()=>{
@@ -29,7 +32,7 @@ async function check(browser,native,width,height) {
        else {captureFixtureFrame(m);c.port2.postMessage(JSON.stringify({version:m.version,id:m.id,status:'accepted'}));}
      };c.port2.start();window.postMessage(JSON.stringify({type:'surface_inputs_host',version:1}),location.origin,[c.port1]);
    });
- },{native,contract,stateKey,runId});
+ },{native,contract,stateKey,runId,random});
  try {
    await page.goto(origin+env+'keyboard/index.html?dogfood='+runId+'&task=hunt-and-peck');
    await page.waitForURL(/task=single-hand/);
@@ -38,7 +41,7 @@ async function check(browser,native,width,height) {
    assert(await input.isHidden());assert.equal(frames.length,0);assert.equal(posts.length,0);
    if(native)await page.waitForFunction(()=>SurfaceInputsTransport.getCapabilityState()==='v2');
    await start.click();await input.waitFor({state:'visible'});
-   for(const [index,trial] of profile.trials.entries()){
+   for(const [index,trial] of order.entries()){
      assert.equal(await cue.getAttribute('data-hand'),trial.hand);
      assert.equal(await cue.innerText(),trial.hand==='left'?'Left hand only':'Right hand only');
      assert.equal(await page.locator('#sample-text').innerText(),trial.text);
@@ -64,7 +67,7 @@ async function check(browser,native,width,height) {
      const keyboard=frames.filter(m=>m.type==='keyboard'),results=frames.filter(m=>m.event_name==='uxr_result'),feedback=frames.filter(m=>m.event_name==='feedback_submitted');
      assert.equal(keyboard.length,10); assert.equal(results.length,10);assert.equal(feedback.length,1);
      assert(frames.every(m=>m.version===2&&m.task_id===profile.id));
-     for(const [i,t] of profile.trials.entries()){
+     for(const [i,t] of order.entries()){
        assert.equal(keyboard[i].prompt_id,t.id);assert.equal(keyboard[i].prompt_text,t.text+'⏎');assert.equal(keyboard[i].input_event_stream,t.text+'⏎');
        assert.equal(JSON.parse(results[i].details).requested_hand,t.hand);assert.equal(JSON.parse(results[i].details).prompt_id,t.id);
        assert.equal(results[i].task_context_id,runId+'_single_hand');

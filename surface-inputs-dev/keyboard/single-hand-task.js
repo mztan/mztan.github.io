@@ -7,25 +7,34 @@
     'use strict';
     const id = 'keyboard_single_hand';
     const stage = 'single_hand';
-    const prompts = Object.freeze({
-        left: Object.freeze([
-            'You join Kim on Monday.',
-            'Pick up my notebook; open it!',
-            'JULY: KIM, HOP IN. Jim, will you help?',
-            'Type 67890 and ^&*().',
-            'Copy -_=+ []{} \\| ;: \'" ,< .> /?.'
-        ]),
-        right: Object.freeze([
-            'Zara waved at Fred by the cafe.',
-            'Greg texted: "Grab a red bag!"',
-            'Xavier saw Vera cross the zebra path.',
-            'Type 12345 and !@#$%.',
-            'Copy `~; qwert asdfg zxcvb, then QWERT ASDFG ZXCVB.'
-        ])
+    // One-based lines from the existing natural-language-punct pool. Keep IDs
+    // distinct from those for the previous synthetic prompts.
+    const poolLines = Object.freeze({
+        left: Object.freeze([140, 55, 15, 3, 156]),
+        right: Object.freeze([177, 146, 134, 107, 169])
     });
-    const trials = Object.freeze(['left', 'right'].flatMap(hand => prompts[hand].map((text, index) => Object.freeze({
-        text, hand, id: `single_hand_${hand}_${index + 1}`
+    const trials = Object.freeze(['left', 'right'].flatMap(hand => poolLines[hand].map(line => Object.freeze({
+        hand, line, id: `single_hand_${hand}_punc_${line}`
     }))));
+    function readTrials(poolText) {
+        const lines = poolText.split(/\r?\n/);
+        const selected = trials.map(trial => ({...trial, text:lines[trial.line - 1]?.trim()}));
+        if (selected.some(({text}) => !text || !/^[\x20-\x7e]+$/.test(text) || text.length > 509) ||
+            new Set(selected.map(trial => trial.text)).size !== trials.length) {
+            throw new Error('Single-hand prompts are missing or invalid. Reload to try again.');
+        }
+        return selected;
+    }
+    function shuffledBlocks(selected, random = Math.random) {
+        return ['left', 'right'].flatMap(hand => {
+            const block = selected.filter(trial => trial.hand === hand);
+            for (let i = block.length - 1; i > 0; i--) {
+                const j = Math.floor(random() * (i + 1));
+                [block[i], block[j]] = [block[j], block[i]];
+            }
+            return block;
+        });
+    }
     const profile = Object.freeze({
         id, stage, title:'Single-hand typing', promptCount:trials.length,
         dataset:'natural-language-punct', trials,
@@ -42,5 +51,5 @@
         const text = doc.getElementById('single-hand-label');
         if (text.textContent !== label) text.textContent = label;
     }
-    return {profile, updateCue};
+    return {profile, readTrials, shuffledBlocks, updateCue};
 });
