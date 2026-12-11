@@ -1903,6 +1903,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (currentPromptIndex < prompts.length - 1) {
                 currentPromptIndex++;
                 updateCurrentPrompt();
+                handToast?.hide();
                 handToast?.showAt(currentPromptIndex);
                 inputArea.value = '';
                 capture.reset();

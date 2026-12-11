@@ -44,7 +44,7 @@
     <link rel="icon" href="favicon-32x32.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="arcade-typing.css?v=task-instructions-1">
-    <link rel="stylesheet" href="typing-task.css?v=single-hand-toast-1">
+    <link rel="stylesheet" href="typing-task.css?v=single-hand-toast-2">
     <link rel="stylesheet" href="../post-task-feedback.css?v=prod-promotion-1">
     <link rel="stylesheet" href="typing-viewport.css?v=typing-fit-1">
 </head>
@@ -62,16 +62,21 @@
                 <div class="progress-indicator" style="text-align: center; margin-bottom: 10px; color: #7f8c8d;">
                     Prompt <span id="current-prompt">1</span> of <span id="total-prompts">0</span>
                 </div>
-                <div class="single-hand-cue-row">
-                    <p id="single-hand-cue" class="single-hand-cue" role="status" hidden>
-                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-                            <path d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-1c-2 0-4-1-5-3l-3-5a1.6 1.6 0 0 1 2.5-1.9L8 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg><span id="single-hand-label"></span>
+                <p id="single-hand-cue" class="single-hand-cue" role="status" hidden>
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                        <path id="single-hand-icon-shape" d="M8 13V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-1c-2 0-4-1-5-3l-3-5a1.6 1.6 0 0 1 2.5-1.9L8 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg><span id="single-hand-label"></span>
+                </p>
+                <div class="typing-prompt">
+                    <div class="sample-text" id="sample-text"></div>
+                    <div class="sample-text-highlighted" id="sample-text-highlighted" style="display: none;"></div>
+                    <p id="single-hand-toast" aria-hidden="true" hidden>
+                        <svg class="single-hand-toast-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <use href="#single-hand-icon-shape"></use>
+                        </svg>
+                        <span id="single-hand-toast-label"></span>
                     </p>
-                    <p id="single-hand-toast" aria-hidden="true" hidden></p>
                 </div>
-                <div class="sample-text" id="sample-text"></div>
-                <div class="sample-text-highlighted" id="sample-text-highlighted" style="display: none;"></div>
 
                 <div class="error-message" id="qa-error-message" style="display: none;">
                     QA Mode Error: Your text must match the prompt exactly (100%). Please correct your input and try
@@ -239,13 +244,13 @@
     <script src="../post-task-feedback.js?v=single-hand-1"></script>
     <script src="../keyboard-capture.js"></script>
     <script src="keyboard-layout.js"></script>
-    <script src="single-hand-task.js?v=single-hand-toast-1"></script>
+    <script src="single-hand-task.js?v=single-hand-toast-2"></script>
     <script src="single-hand-results.js?v=single-hand-sample-1"></script>
     <script src="typing-task.js?v=single-hand-sample-1"></script>
     <script src="../files-forms-config.js?v=prod-promotion-1"></script>
     <script src="../files-forms.js?v=prod-promotion-1"></script>
     <script src="hunt-peck-forms.js?v=prod-promotion-1"></script>
-    <script src="script.js?v=single-hand-toast-1"></script>
+    <script src="script.js?v=single-hand-toast-2"></script>
 
     </div>
 

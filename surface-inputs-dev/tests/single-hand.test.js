@@ -71,11 +71,13 @@ test('large toast is triggered only at the hand boundaries and cleans up on dism
     for (const index of [1, 2, 3, 4, 6, 7, 8, 9, 10]) reminder.showAt(index);
     assert(toast.hidden);
     reminder.showAt(0);
-    assert.equal(toast.textContent, 'Use your left hand only');
+    assert.equal(e.doc.getElementById('single-hand-toast-label').textContent, 'Use your left hand only');
+    assert.equal(toast.dataset.hand, 'left');
     assert(!toast.hidden);
     const first = [...e.timers.keys()][0];
     reminder.showAt(5);
-    assert.equal(toast.textContent, 'Use your right hand only');
+    assert.equal(e.doc.getElementById('single-hand-toast-label').textContent, 'Use your right hand only');
+    assert.equal(toast.dataset.hand, 'right');
     assert(!e.timers.has(first));
     e.runTimer([...e.timers.keys()][0]);
     assert(toast.hidden);

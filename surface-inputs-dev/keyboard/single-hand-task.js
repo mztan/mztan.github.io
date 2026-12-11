@@ -57,6 +57,7 @@
     }
     function createHandToast(win) {
         const toast = win.document.getElementById('single-hand-toast');
+        const label = win.document.getElementById('single-hand-toast-label');
         let timer = null;
         function hide() {
             if (timer !== null) win.clearTimeout(timer);
@@ -67,8 +68,10 @@
             const hand = handAt(index);
             if (!hand || hand === handAt(index - 1)) return;
             hide();
-            toast.textContent = hand === 'left' ? 'Use your left hand only' : 'Use your right hand only';
+            toast.dataset.hand = hand;
+            label.textContent = hand === 'left' ? 'Use your left hand only' : 'Use your right hand only';
             toast.hidden = false;
+            toast.getAnimations?.().forEach(animation => { animation.currentTime = 0; });
             timer = win.setTimeout(hide, 3000);
         }
         win.addEventListener('dogfood-task-abort', hide);

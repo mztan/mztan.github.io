@@ -8,14 +8,25 @@
 .single-hand-cue:not([hidden]) { display:flex; gap:8px; align-items:center; justify-content:center; margin:0 0 10px; color:#a8e6cf; font-size:14px; font-weight:600; }
 .single-hand-cue[data-hand="left"] svg { transform:scaleX(-1); }
 
-/* A flat Arcade toast sits above the prompt without moving the typing field. */
-.single-hand-cue-row { position:relative; display:flow-root; }
+/* Center the Arcade reminder on the prompt; don't move the input or capture pointer events. */
+.typing-prompt { position:relative; margin-bottom:1rem; }
+.typing-prompt > :is(.sample-text, .sample-text-highlighted) { margin-bottom:0; }
 #single-hand-toast:not([hidden]) {
-  position:absolute; z-index:2; inset-inline-start:50%; inset-block-end:10px;
-  transform:translateX(-50%); box-sizing:border-box;
-  width:max-content; max-width:100%; margin:0; padding:8px 20px;
+  position:absolute; z-index:11; inset:0; box-sizing:border-box; margin:0;
+  display:flex; align-items:center; justify-content:center; gap:10px; padding:4px 12px;
   border:2px solid var(--arcade-mint); border-radius:2px;
-  background:var(--arcade-navy); color:var(--arcade-cream);
-  font:700 clamp(20px, 4.5vw, 28px)/1.15 var(--arcade-display);
+  background:var(--arcade-card); color:var(--arcade-cream);
+  font:700 clamp(19px, 4.5vw, 28px)/1.1 var(--arcade-display);
   text-align:center; pointer-events:none;
+  animation:single-hand-toast 3s ease both;
+}
+.single-hand-toast-icon { inline-size:1.25em; block-size:1.25em; flex:none; color:var(--arcade-mint); }
+#single-hand-toast[data-hand="left"] .single-hand-toast-icon { transform:scaleX(-1); }
+@keyframes single-hand-toast {
+  0% { opacity:0; transform:translateY(.25rem); }
+  8%, 90% { opacity:1; transform:translateY(0); }
+  100% { opacity:0; transform:translateY(-.25rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #single-hand-toast:not([hidden]) { animation:none; }
 }

@@ -8,7 +8,7 @@ const contract=require(root+env+'telemetry-contract.json');
 const stateKey='arcade-dogfood-v3:surface-inputs-dev', runId='df_11111111-2222-4333-8444-555555555555';
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.txt':'text/plain','.svg':'image/svg+xml','.png':'image/png'};
 async function check(browser,native,width,height) {
- const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'}),page=await context.newPage();
+ const context=await browser.newContext({viewport:{width,height},reducedMotion:native?'no-preference':'reduce',serviceWorkers:'block'}),page=await context.newPage();
  const random=native?0:0.999, order=sampleTrials(trials,()=>random);
  const frames=[],errors=[],posts=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -49,12 +49,17 @@ async function check(browser,native,width,height) {
      if([0,5].includes(index)) {
        assert(await toast.isVisible());
        assert.equal(await toast.innerText(),`Use your ${trial.hand} hand only`);
-       const bounds=await toast.evaluate(el=>({toast:el.getBoundingClientRect().toJSON(),prompt:document.getElementById('sample-text').getBoundingClientRect().toJSON(),pointerEvents:getComputedStyle(el).pointerEvents,font:parseFloat(getComputedStyle(el).fontSize),focused:document.activeElement.id}));
-       assert(bounds.toast.left>=0 && bounds.toast.right<=width && bounds.toast.top>=0 && bounds.toast.bottom<=bounds.prompt.top);
+       const motion=await toast.evaluate(el=>el.getAnimations().flatMap(a=>a.effect.getKeyframes().map(k=>Number(k.opacity))));
+       assert.deepEqual(motion,native?[0,1,1,0]:[]);
+       await page.waitForFunction(()=>Number(getComputedStyle(document.getElementById('single-hand-toast')).opacity)===1);
+       const bounds=await toast.evaluate(el=>({toast:el.getBoundingClientRect().toJSON(),prompt:document.getElementById('sample-text').getBoundingClientRect().toJSON(),pointerEvents:getComputedStyle(el).pointerEvents,font:parseFloat(getComputedStyle(el).fontSize),focused:document.activeElement.id,icon:getComputedStyle(el.querySelector('svg')).transform,art:el.querySelector('use').getAttribute('href')}));
+       for(const edge of ['left','right','top','bottom']) assert(Math.abs(bounds.toast[edge]-bounds.prompt[edge])<1);
+       assert.equal(bounds.art,'#single-hand-icon-shape');
+       assert.equal(bounds.icon,trial.hand==='left'?'matrix(-1, 0, 0, 1, 0, 0)':'none');
        assert.equal(bounds.pointerEvents,'none');assert(bounds.font>=20);assert.equal(bounds.focused,'input-area');
        if(process.env.ARCADE_FIXTURE_CAPTURE_DIR && native) await page.locator('.container').screenshot({path:path.join(process.env.ARCADE_FIXTURE_CAPTURE_DIR,`single-hand-${trial.hand}.png`)});
        if(index===0)await toast.waitFor({state:'hidden',timeout:4500});
-     } else if(index<5) assert(await toast.isHidden());
+     } else assert(await toast.isHidden());
      const layout=await page.evaluate(()=>({w:document.scrollingElement.scrollWidth,h:document.scrollingElement.scrollHeight,fit:document.getElementById('input-area').getBoundingClientRect().bottom<=innerHeight}));
      assert.deepEqual(layout,{w:width,h:height,fit:true});
      await input.pressSequentially(trial.text);await input.press('Enter');
