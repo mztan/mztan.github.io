@@ -54,7 +54,7 @@
                 if (JSON.stringify(previous) !== JSON.stringify(payload)) throw new Error('Retained prompt is immutable.');
                 return;
             }
-            if (profile.trials[run.prompts.length]?.hand !== payload.requested_hand) throw new Error('Unexpected single-hand prompt order.');
+            if (profile.handAt(run.prompts.length) !== payload.requested_hand) throw new Error('Unexpected single-hand prompt order.');
             keep({...run,prompts:[...run.prompts,{...payload,wire:null,accepted:[]}]});
         }
         function stageNativePrompt(id, keyboard, arcade) {

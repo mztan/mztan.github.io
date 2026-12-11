@@ -2,14 +2,14 @@
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
 const {chromium}=require(process.env.ARCADE_PLAYWRIGHT_MODULE || 'playwright');
 const root=path.resolve(__dirname,'../..'), env='/surface-inputs-dev/', origin='https://mztan.github.io';
-const {profile, readTrials, shuffledBlocks}=require(root+env+'keyboard/single-hand-task.js');
+const {profile, readTrials, sampleTrials}=require(root+env+'keyboard/single-hand-task.js');
 const trials=readTrials(fs.readFileSync(root+env+'keyboard/prompts/nat_lang_with_cap_punc.txt','utf8'));
 const contract=require(root+env+'telemetry-contract.json');
 const stateKey='arcade-dogfood-v3:surface-inputs-dev', runId='df_11111111-2222-4333-8444-555555555555';
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.txt':'text/plain','.svg':'image/svg+xml','.png':'image/png'};
 async function check(browser,native,width,height) {
  const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'}),page=await context.newPage();
- const random=native?0:0.999, order=shuffledBlocks(trials,()=>random);
+ const random=native?0:0.999, order=sampleTrials(trials,()=>random);
  const frames=[],errors=[],posts=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.exposeFunction('captureFixtureFrame',m=>frames.push(m));

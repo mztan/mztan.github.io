@@ -31,7 +31,7 @@
         doc.querySelector('h1').textContent = task.title;
         doc.querySelector('.instructions').textContent = task.instructions;
         const instructions = doc.querySelector('.instructions');
-        if (!task.trials) {
+        if (task.stage !== 'single_hand') {
             const guidance = doc.createElement('section');
             guidance.className = 'hunt-peck-guidance';
             const figure = doc.createElement('figure');

@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', async function () {
     const taskProfile = window.SurfaceInputsTypingTask ? window.SurfaceInputsTypingTask.profile(window.location, window.SurfaceInputsSingleHand) : null;
-    const singleHand = taskProfile?.trials ? window.SurfaceInputsSingleHand : null;
+    const singleHand = taskProfile?.stage === 'single_hand' ? window.SurfaceInputsSingleHand : null;
     const guidedTask = singleHand ? taskProfile.stage : taskProfile ? 'hunt_peck' : 'typing';
     const openingRequired = !!(document.documentElement && document.documentElement.hasAttribute && document.documentElement.hasAttribute('data-task-instruction-pages'));
     let openingPage = null;
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const nativeBound = () => transport.usesNative();
     const winForms=()=>window.SurfaceInputsTaskUploads;
     function nativePromptId(index) {
-        if (singleHand) return taskProfile.trials[index].id;
+        if (singleHand) return prompts[currentPromptIndex].id;
         const dataset = (document.querySelector('input[name="dataset"]:checked') || {}).value || 'practice';
         return dataset + '_' + index;
     }
@@ -228,6 +228,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Function to load prompts from the selected dataset file
     async function loadPromptsFromFile() {
+        if (singleHand && singleHandTrials.length > 0) return originalPrompts;
         try {
             const filename = getSelectedDatasetFile();
             const response = await fetch(filename);
@@ -236,7 +237,9 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
             const text = await response.text();
             if (singleHand) {
-                singleHandTrials = singleHand.readTrials(text);
+                if (singleHandTrials.length === 0) {
+                    singleHandTrials = singleHand.sampleTrials(singleHand.readTrials(text));
+                }
                 originalPrompts = singleHandTrials.map(trial => trial.text);
                 return originalPrompts;
             }
@@ -258,7 +261,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     function initializePromptsForTest() {
         // Create a fresh copy with index tracking
         if (singleHand) {
-            prompts = singleHand.shuffledBlocks(singleHandTrials.map((trial, originalIndex) => ({...trial, originalIndex})));
+            prompts = singleHandTrials.map(trial => ({...trial, originalIndex:trial.line - 1}));
         } else {
             prompts = originalPrompts.map((text, originalIndex) => ({text, originalIndex}));
             shuffleArray(prompts);

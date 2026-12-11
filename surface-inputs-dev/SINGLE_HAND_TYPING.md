@@ -6,15 +6,22 @@ New DEV dogfooding runs use **Single-hand typing** in the fourth slot. The three
 
 The opening page asks for five left-hand prompts followed by five right-hand prompts. The same hand should be used for Shift and Enter. The playfield uses the existing Typing layout, capture and scoring. A mirrored hand icon and a text label show which hand to use. The cue switches on prompt 6 and is hidden after prompt 10. No sensor determines or enforces which hand was actually used.
 
-The task loads ten existing entries from `keyboard/prompts/nat_lang_with_cap_punc.txt`. Each hand gets five prompts with a majority of characters on the opposite side of a US QWERTY keyboard, including both shifted and unshifted characters. The two blocks are independently shuffled; left hand is always first. This pool does not cover every physical key or counterbalance which hand goes first.
+The task loads 12 existing candidates per hand from `keyboard/prompts/nat_lang_with_cap_punc.txt`. On entry it independently samples five from each pool without replacement and shows them in the drawn order. Each prompt favors opposite-side US QWERTY keys and includes shifted and unshifted characters. Left hand always goes first. This is not full physical-key coverage or a counterbalanced study.
 
-| Left hand | Right hand |
+| Left-hand candidates | Right-hand candidates |
 | --- | --- |
 | I'm always happy to help you. | What a great trip that was. |
 | Hold on, just a moment. | Have a great rest of your day! |
 | I'll call you later, okay? | We made it, great teamwork! |
 | Okay, got it, no problem. | It's freezing cold out here now. |
 | I'll cook something quick, don't worry. | We just missed the exit, sorry. |
+| Sure, I'd love to join you. | Are we all set to begin? |
+| I'll pick you up at seven. | Take care, be careful now. |
+| Do you want to join me? | Feel free to reach out again. |
+| Possibly, it could happen now. | The traffic is terrible right now. |
+| Probably, it will happen now. | Get well soon, feel better. |
+| Good morning, how did you sleep? | We should take a different route. |
+| Can you help me with this? | What a beautiful day outside, wow! |
 
 ## Results and telemetry
 
