@@ -315,6 +315,11 @@
                 return enqueueMany([{payload:{...payload,version:payload.task_id!==undefined?2:1,type:'keyboard'}},
                     {payload:arcadeMessage(result),skipLegacyResult:true}]);
             },
+            submitKeyboardWithArcadeResult(payload, result) {
+                check(capState === 'v2', 'This task requires negotiated v2 capabilities');
+                check(typeof payload.task_id === 'string' && payload.task_id === result.task_id && result.event_name === 'uxr_result', 'Keyboard and Arcade events must describe the same task result');
+                return enqueueMany([{payload:{...payload,version:2,type:'keyboard'}},{payload:arcadeMessage(result)}]);
+            },
             submitArcadeEvent(payload) {
                 const message = arcadeMessage(payload);
                 if (nativeBound()) return enqueue(message);

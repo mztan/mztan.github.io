@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {environment}=require('./harness.js'),{attach}=require('./files-form-fixture.js');
-const forms=require('../files-forms.js'),paths=require('../path-results.js'),hp=require('../keyboard/hunt-peck-forms.js'),profiles=require('../keyboard/typing-task.js'),flow=require('../dogfood-flow.js');
+const forms=require('../files-forms.js'),paths=require('../path-results.js'),hp=require('../keyboard/hunt-peck-forms.js'),profiles=require('../keyboard/typing-task.js'),flow=require('../../surface-inputs/dogfood-flow.js');
 function memory(){const m=new Map();return{getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};}
 function fixture(env,storage=memory()){
  const e=environment();e.win.localStorage=storage;e.win.location.pathname='/'+env+'/keyboard/index.html';attach(e.win,e.requests);e.load('transport.js');return e;

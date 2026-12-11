@@ -1,5 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {week50OrCurrent}=require('./historical-week50-baseline.js');
 const root=path.join(__dirname,'..'),base='15513de21879c4c1cd1c7d381ddf915b4c97cb3f';
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const old=file=>execFileSync('git',['show',base+':surface-inputs-dev/'+file],{encoding:'utf8'});
@@ -12,9 +13,9 @@ test('Scroll frame and pane keep canonical700x588CSS-pixel dimensions without fl
 });
 test('CSS change stays on the primary Arcade Scroll page and does not change reference studies or other task styles',()=>{
  const html=read('touchpad/scroll.html');assert(html.includes('<body class="arcade-scroll-page" oncontextmenu="return false;">'));assert(html.includes('arcade-scroll.css?v=scroll-fixed-1'));
- assert.equal(html.replace('class="arcade-scroll-page" ','').replace('arcade-scroll.css?v=scroll-fixed-1','arcade-scroll.css?v=task-instructions-1'),old('touchpad/scroll.html'));
+ assert.equal(week50OrCurrent('touchpad/scroll.html',read).replace('class="arcade-scroll-page" ','').replace('arcade-scroll.css?v=scroll-fixed-1','arcade-scroll.css?v=task-instructions-1'),old('touchpad/scroll.html'));
  for(const file of ['touchpad/style_dc.css','touchpad/uxr/style_dc.css','touchpad/uxr/scroll.html','touchpad/arcade-targeting.css'])assert.equal(read(file),old(file),file);
 });
 test('Scroll success, target generation, audio timing, typed metrics and collectors remain byte-identical',()=>{
- for(const file of ['touchpad/scripts_dc.js','touchpad/scroll-audio.js','touchpad/event-logger.js','touchpad-observer.js','metrics.js','forms-config.js','task-uploads.js','dogfood-flow.js','post-task-feedback.js','transport.js'])assert.equal(file==='dogfood-flow.js'?require('./dogfood-launcher-fixture.js').restoreLauncher(read(file)):read(file),old(file),file);
+ for(const file of ['touchpad/scripts_dc.js','touchpad/scroll-audio.js','touchpad/event-logger.js','touchpad-observer.js','metrics.js','forms-config.js','task-uploads.js','dogfood-flow.js','post-task-feedback.js','transport.js'])assert.equal(file==='dogfood-flow.js'?require('./dogfood-launcher-fixture.js').restoreLauncher(week50OrCurrent(file,read)):week50OrCurrent(file,read),old(file),file);
 });

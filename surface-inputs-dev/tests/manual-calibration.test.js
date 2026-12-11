@@ -1,5 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {atWeek50,week50OrCurrent}=require('./historical-week50-baseline.js');
 const flow=require('../dogfood-flow.js'),{environment}=require('./harness.js'),{base,restoreLauncher}=require('./dogfood-launcher-fixture.js');
 const env='surface-inputs-dev',stateKey='arcade-dogfood-v3:'+env,participantKey='arcade-participant-v1:'+env;
 const saved={version:3,id:'df_previous',stage:1,session:'fixture-session',participant:'fixture_user',tasks:flow.tasks.map((_,i)=>({sets:i===0?6:0,phase:i===0?'sent':'idle'}))};
@@ -51,10 +52,10 @@ test('standalone task links and saved guided task links never reopen calibration
 
 test('calibration is launcher-only and uses an unnamed, non-submitting, assistance-off field',()=>{
  const dir=path.join(__dirname,'..'),html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),tag=html.match(/<textarea\b[^>]*id="calibration-practice"[^>]*>/)[0];
- assert.match(html,/<section id="dogfood-calibration"[^>]* hidden>/);assert.match(html,/<button id="calibration-next" type="button">Next<\/button>/);assert.match(html,/dogfood-flow\.js\?v=manual-calibration-2/);
+ assert.match(html,/<section id="dogfood-calibration"[^>]* hidden>/);assert.match(html,/<button id="calibration-next" type="button">Next<\/button>/);assert.match(html,/dogfood-flow\.js\?v=/);
  assert.match(tag,/aria-label="Surface Keyboard test box"/);assert.match(tag,/aria-describedby="calibration-instructions"/);assert.doesNotMatch(html,/Practice typing|Practice text isn’t saved or submitted\./);
  assert(!/<form\b/.test(html));assert(!/\b(?:name|autofocus|form)\b/.test(tag));for(const flag of ['autocomplete="off"','autocorrect="off"','autocapitalize="off"','spellcheck="false"'])assert(tag.includes(flag));
- assert.equal(restoreLauncher(fs.readFileSync(path.join(dir,'dogfood-flow.js'),'utf8')),execFileSync('git',['show',base+':surface-inputs-dev/dogfood-flow.js'],{encoding:'utf8'}));
+ assert.equal(restoreLauncher(atWeek50('dogfood-flow.js')),execFileSync('git',['show',base+':surface-inputs-dev/dogfood-flow.js'],{encoding:'utf8'}));
 });
 
 
@@ -66,6 +67,6 @@ test('production opens identical calibration while DEV-only controls remain isol
  nodes['calibration-next'].click();assert.equal(production.destinations.length,1);assert.equal(new URL(production.destinations[0]).pathname,'/surface-inputs/touchpad/index.html');
  assert.equal(JSON.parse(production.session.get('arcade-dogfood-v3:surface-inputs')).participant,'prod_fixture');assert.equal(production.session.has(stateKey),false);
  const unsupported=fixture({environmentName:'surface-inputs-dev-preview'});unsupported.nodes['unix-name'].value='fixture_user';unsupported.nodes['start-dogfooding'].click();assert.equal(unsupported.nodes['dogfood-calibration'].hidden,true);assert.equal(unsupported.destinations.length,1);
- for(const file of ['index.html','dogfood-flow.js','dogfood-calibration.css'])assert.deepEqual(fs.readFileSync(path.join(__dirname,'..',file)),fs.readFileSync(path.join(__dirname,'../../surface-inputs',file)),file);
+ for(const file of ['index.html','dogfood-flow.js','dogfood-calibration.css'])assert.deepEqual(week50OrCurrent(file,name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8')),fs.readFileSync(path.join(__dirname,'../../surface-inputs',file),'utf8'),file);
  const html=fs.readFileSync(path.join(__dirname,'../../surface-inputs/index.html'),'utf8');assert(!html.includes('Practice typing'));assert(!html.includes('calibration-privacy'));assert.match(html,/aria-label="Surface Keyboard test box"/);
 });

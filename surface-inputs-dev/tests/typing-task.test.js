@@ -48,10 +48,10 @@ test('profile applies before the shared engine, keeps editable participant ident
 test('DEV page loads the preset before its engine and keeps the original capture/metrics implementation', () => {
     const html = fs.readFileSync(path.join(root, 'keyboard/index.html'), 'utf8');
     const engine = fs.readFileSync(path.join(root, 'keyboard/script.js'), 'utf8');
-    assert(html.indexOf('../task-instructions.js?v=opening-1') < html.indexOf('script.js?v=typing-input-off-1'));
+    assert(html.indexOf('../task-instructions.js?v=opening-1') < html.indexOf('script.js?v=single-hand-1'));
     assert(html.includes('data-task-instruction-pages'));
-    assert(html.indexOf('typing-task.js?v=prod-promotion-1') < html.indexOf('script.js?v=typing-input-off-1'));
-    assert(html.indexOf('hunt-peck-forms.js?v=prod-promotion-1') < html.indexOf('script.js?v=typing-input-off-1'));
+    assert(html.indexOf('typing-task.js?v=single-hand-1') < html.indexOf('script.js?v=single-hand-1'));
+    assert(html.indexOf('hunt-peck-forms.js?v=prod-promotion-1') < html.indexOf('script.js?v=single-hand-1'));
     assert(engine.includes('if (taskProfile) transport.requireV2();'));
     assert(engine.includes("transport.getCapabilityState() !== 'v2'"));
     assert(engine.includes('if (taskProfile) newCount = taskProfile.promptCount;'));
@@ -61,11 +61,11 @@ test('DEV page loads the preset before its engine and keeps the original capture
     assert(engine.includes("file: 'prompts/nat_lang_with_cap_punc.txt'"));
 });
 
-test('H&P is fourth in the five-task DEV flow, not an extra landing task', () => {
+test('H&P is hidden in new DEV runs and not an extra landing task', () => {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const flow = fs.readFileSync(path.join(root, 'dogfood-flow.js'), 'utf8');
     assert.equal((html.match(/href="keyboard\/index\.html\?task=hunt-and-peck"/g) || []).length, 0);
     assert(html.includes('id="start-dogfooding"'));
-    assert(flow.includes("const TASKS=['targeting','scrolling','typing','hunt_peck','menu']"));
+    assert(flow.includes("const TASKS=['targeting','scrolling','typing','single_hand','menu']"));
     assert(flow.includes("task==='typing'?'20':'10'"));
 });

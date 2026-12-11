@@ -1,5 +1,8 @@
 # Guided dogfooding
 
+**This week's DEV flow:** [Single-hand typing](SINGLE_HAND_TYPING.md) takes the fourth slot on new runs. Saved Hunt-and-peck runs keep their original task. Production is unchanged.
+
+
 ## Task sequence
 
 Enter a web participant unixname once, then Start Dogfooding. The same explicit label is required in browsers and APK WebViews; it prepopulates the existing task fields, which stay hidden/read-only in the guided flow. It is not native account attribution and is not put into task URLs.

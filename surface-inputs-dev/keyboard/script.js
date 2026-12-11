@@ -1,13 +1,20 @@
 document.addEventListener('DOMContentLoaded', async function () {
-    const taskProfile = window.SurfaceInputsTypingTask ? window.SurfaceInputsTypingTask.profile(window.location) : null;
+    const taskProfile = window.SurfaceInputsTypingTask ? window.SurfaceInputsTypingTask.profile(window.location, window.SurfaceInputsSingleHand) : null;
+    const singleHand = taskProfile?.trials ? window.SurfaceInputsSingleHand : null;
+    const guidedTask = singleHand ? taskProfile.stage : taskProfile ? 'hunt_peck' : 'typing';
     const openingRequired = !!(document.documentElement && document.documentElement.hasAttribute && document.documentElement.hasAttribute('data-task-instruction-pages'));
     let openingPage = null;
     const openingStarted = () => !openingRequired || !!(openingPage && openingPage.started());
     let huntPeck = null, huntPeckSetupError = '';
     if (taskProfile) {
         try {
-            if (!window.SurfaceInputsHuntPeckForms) throw new Error('Hunt-and-peck Forms adapter is unavailable. Reload before starting.');
-            huntPeck = window.SurfaceInputsHuntPeckForms.activate(window, taskProfile);
+            if (singleHand) {
+                if (!window.SurfaceInputsSingleHandResults) throw new Error('Single-hand storage is unavailable. Reload before starting.');
+                huntPeck = window.SurfaceInputsSingleHandResults.create(window, taskProfile);
+            } else {
+                if (!window.SurfaceInputsHuntPeckForms) throw new Error('Hunt-and-peck Forms adapter is unavailable. Reload before starting.');
+                huntPeck = window.SurfaceInputsHuntPeckForms.activate(window, taskProfile);
+            }
         } catch (error) { huntPeckSetupError = error.message; }
     }
     const transport = window.SurfaceInputsTransport;
@@ -17,10 +24,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     const nativeBound = () => transport.usesNative();
     const winForms=()=>window.SurfaceInputsTaskUploads;
     function nativePromptId(index) {
+        if (singleHand) return taskProfile.trials[index].id;
         const dataset = (document.querySelector('input[name="dataset"]:checked') || {}).value || 'practice';
         return dataset + '_' + index;
     }
     function nativeActivity() {
+        if (singleHand) return taskProfile.id;
         const dataset = (document.querySelector('input[name="dataset"]:checked') || {}).value;
         return { 'practice': 'keyboard_natural_language', 'natural-language': 'keyboard_natural_language',
             'natural-language-punct': 'keyboard_punctuation', 'emails': 'keyboard_email',
@@ -32,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     function huntPeckCanBegin(start = false) {
         if (!taskProfile) return true;
         try {
-            if (!huntPeck) throw new Error(huntPeckSetupError || 'Hunt-and-peck Forms adapter is unavailable.');
+            if (!huntPeck) throw new Error(huntPeckSetupError || taskProfile.title + ' setup is unavailable.');
             const label = document.getElementById('unix-name').value;
             if (start) keyboardTaskContext = huntPeck.begin(label);
             else huntPeck.canBegin(label);
@@ -49,7 +58,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             pendingHuntPeckCompletion = {
                 id:transport.newObservationId(),context:keyboardTaskContext,
                 prompt_text:observation.prompt_text,input_event_stream:observation.input_event_stream,final_text:finalText,
-                result:nativeResultCopy(calculatePromptResult(false)),observation
+                result:nativeResultCopy(calculatePromptResult(false)),observation,
+                ...(singleHand ? {requested_hand:prompts[currentPromptIndex].hand} : {})
             };
         }
         huntPeck.stagePrompt(pendingHuntPeckCompletion);
@@ -68,11 +78,11 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const observation = taskProfile ? pendingHuntPeckCompletion.observation : capture.complete(prompt, finalText, format);
                 const result = resultFactory();
                 if (!keyboardTaskContext) keyboardTaskContext = transport.newObservationId();
-                pendingNativeCompletion = {result, keyboard:Object.assign(observation, {
+                pendingNativeCompletion = {result, keyboard:Object.assign({}, observation, {
                     id:transport.newObservationId(), ...(taskProfile ? {task_id:taskProfile.id} : {activity_id:nativeActivity()}), prompt_id:promptId,
                     elapsed_ms:Math.max(0, Math.round(elapsedMs))
                 }), arcade:{id:transport.newObservationId(),task_id:nativeActivity(),event_name:'uxr_result',task_context_id:keyboardTaskContext,
-                    elapsed_ms:Math.max(0,Math.round(elapsedMs)),details:{details_version:1,result_schema:format?'keyboard_shortcut_result_v1':'keyboard_prompt_result_v1',...(taskProfile?{task_profile:taskProfile.id,prescription:taskProfile.prescription}:{}),result:nativeResultCopy(result)}}};
+                    elapsed_ms:Math.max(0,Math.round(elapsedMs)),details:{details_version:1,result_schema:format?'keyboard_shortcut_result_v1':'keyboard_prompt_result_v1',...(singleHand ? {task_profile:taskProfile.id,requested_hand:pendingHuntPeckCompletion.requested_hand,prompt_id:promptId} : taskProfile ? {task_profile:taskProfile.id,prescription:taskProfile.prescription} : {}),result:nativeResultCopy(result)}}};
             }
             if(!taskProfile&&!pendingNativeCompletion.formsRetained&&winForms()){
                 stageForms=true;browserResultRetained=false;
@@ -84,7 +94,8 @@ document.addEventListener('DOMContentLoaded', async function () {
                 pendingNativeCompletion.formsRetained=true;winForms().commitResult('typing');
             }
             if (taskProfile) huntPeck.stageNativePrompt(pendingHuntPeckCompletion.id,pendingNativeCompletion.keyboard,pendingNativeCompletion.arcade);
-            transport.submitKeyboardWithResult(pendingNativeCompletion.keyboard,pendingNativeCompletion.arcade);
+            if (singleHand) transport.submitKeyboardWithArcadeResult(pendingNativeCompletion.keyboard,pendingNativeCompletion.arcade);
+            else transport.submitKeyboardWithResult(pendingNativeCompletion.keyboard,pendingNativeCompletion.arcade);
             inputArea.readOnly = false;
             return true;
         } catch (error) {
@@ -216,6 +227,10 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Function to load prompts from the selected dataset file
     async function loadPromptsFromFile() {
+        if (singleHand) {
+            originalPrompts = taskProfile.trials.map(trial => trial.text);
+            return originalPrompts;
+        }
         try {
             const filename = getSelectedDatasetFile();
             const response = await fetch(filename);
@@ -242,9 +257,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Create a fresh copy with index tracking
         prompts = originalPrompts.map((text, index) => ({
             text: text,
-            originalIndex: index
+            originalIndex: index,
+            ...(singleHand ? {hand:taskProfile.trials[index].hand} : {})
         }));
-        shuffleArray(prompts);
+        if (!singleHand) shuffleArray(prompts);
 
         // Limit to MAX_PROMPTS_PER_TEST prompts
         prompts = prompts.slice(0, maxPromptsPerTest);
@@ -303,6 +319,10 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         currentPromptElement.textContent = currentPromptIndex + 1;
         sampleTextElement.innerText = prompts[currentPromptIndex].text;
+        if (singleHand) {
+            const phase = window.SurfaceInputsDogfood?.phase(guidedTask);
+            singleHand.updateCue(document, ['feedback','sent','sent_wait_ack'].includes(phase) ? null : prompts[currentPromptIndex]);
+        }
 
         // Update QA Mode display if enabled
         updateQAModeDisplay();
@@ -807,7 +827,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         flushDetailedLogs(); // download the per-prompt JSON (no-op if logging off)
         // BEGIN POST-TASK FEEDBACK HOOK
-        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete(taskProfile ? 'hunt_peck' : 'typing', resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
+        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete(guidedTask, resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
         // END POST-TASK FEEDBACK HOOK
     }
 
@@ -1483,7 +1503,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
         if (taskProfile && nativeBound() && transport.getCapabilityState() !== 'v2') {
             inputArea.disabled = true;
-            inputArea.placeholder = 'Hunt-and-peck typing requires v2 native telemetry. Wait/retry or upgrade the APK.';
+            inputArea.placeholder = taskProfile.title + ' requires v2 native telemetry. Wait/retry or upgrade the APK.';
             return;
         }
         if (nativeBound() && (!transport.isNative() || !winForms())) {
@@ -1584,6 +1604,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Apply URL parameter overrides after presets are applied
     applyURLParameterOverrides();
+    if (singleHand) detailedLogEnabled = false;
 
     window.addEventListener('surface-inputs-capabilities', () => {
         if (taskProfile) checkAndUpdateInputAreaState();
@@ -1978,6 +1999,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         // Disable the input area so users can't type anymore
         inputArea.disabled = true;
+        if (singleHand) singleHand.updateCue(document, null);
 
         // Change button text
         startButton.textContent = 'Start New Test';
@@ -1990,7 +2012,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             results.style.display = 'block';
         }
         // BEGIN POST-TASK FEEDBACK HOOK
-        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete(taskProfile ? 'hunt_peck' : 'typing', resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
+        if (!(window.SurfaceInputsDogfood && window.SurfaceInputsDogfood.complete(guidedTask, resetTest, nativeActivity())) && window.SurfaceInputsFeedback) window.SurfaceInputsFeedback.complete(nativeActivity(), keyboardTaskContext);
         // END POST-TASK FEEDBACK HOOK
     }
 
@@ -2049,7 +2071,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (!api || typeof api.open !== 'function') throw new Error('Task instructions could not load. Reload or return to the main page.');
             const flow = window.SurfaceInputsDogfood;
             const guided = flow && flow.isGuided();
-            const content = document.querySelector(taskProfile ? '.hunt-peck-guidance' : '.instructions');
+            const content = document.querySelector(taskProfile && !singleHand ? '.hunt-peck-guidance' : '.instructions');
             const identity = [];
             if (!guided) {
                 const id = uxrModeEnabled ? 'user-id-group' : 'unix-name-group';
@@ -2060,7 +2082,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             function checkOpeningReady() {
                 if (nativeBound() && (!transport.isNative() || transport.pendingCount())) throw new Error('Wait for native readiness and pending telemetry acceptance, then try Start.');
                 if (taskProfile) {
-                    if (!huntPeck) throw new Error(huntPeckSetupError || 'Hunt-and-peck setup is unavailable.');
+                    if (!huntPeck) throw new Error(huntPeckSetupError || taskProfile.title + ' setup is unavailable.');
                     return huntPeck.canBegin(document.getElementById('unix-name').value);
                 }
                 checkAndUpdateInputAreaState();
@@ -2073,7 +2095,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 return true;
             }
             openingPage = api.open({
-                task:taskProfile ? 'hunt_peck' : 'typing', title:taskProfile ? taskProfile.title : 'Typing', content:[content], identity,
+                task:guidedTask, title:taskProfile ? taskProfile.title : 'Typing', content:[content], identity,
                 canStart() { checkOpeningReady(); return taskProfile || !guided ? true : !!flow.begin('typing'); },
                 onStart() {
                     checkOpeningReady();

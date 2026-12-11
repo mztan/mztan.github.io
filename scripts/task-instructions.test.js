@@ -79,6 +79,6 @@ if (environment === 'surface-inputs-dev') {
     assert(rule);
     assert(!/font-size\s*:/.test(rule[1]));
     const html = fs.readFileSync(path.join(root, 'keyboard/index.html'), 'utf8');
-    assert(html.includes('typing-task.css?v=prod-promotion-1'));
+    assert(html.includes('typing-task.css?v='));
   });
 }

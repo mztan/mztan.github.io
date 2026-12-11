@@ -4,3 +4,6 @@
 .typing-task-preset .hunt-peck-guidance img { display:block;width:100%;height:auto; }
 .typing-task-preset .hunt-peck-guidance .instructions { margin:0;line-height:1.45; }
 @media(max-width:600px) { .typing-task-preset .hunt-peck-guidance { grid-template-columns:112px minmax(0,1fr);gap:12px; } }
+
+.single-hand-cue:not([hidden]) { display:flex; gap:8px; align-items:center; justify-content:center; margin:0 0 10px; color:#a8e6cf; font-size:14px; font-weight:600; }
+.single-hand-cue[data-hand="left"] svg { transform:scaleX(-1); }
