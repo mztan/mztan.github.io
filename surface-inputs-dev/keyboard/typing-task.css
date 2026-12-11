@@ -7,3 +7,15 @@
 
 .single-hand-cue:not([hidden]) { display:flex; gap:8px; align-items:center; justify-content:center; margin:0 0 10px; color:#a8e6cf; font-size:14px; font-weight:600; }
 .single-hand-cue[data-hand="left"] svg { transform:scaleX(-1); }
+
+/* A flat Arcade toast sits above the prompt without moving the typing field. */
+.single-hand-cue-row { position:relative; display:flow-root; }
+#single-hand-toast:not([hidden]) {
+  position:absolute; z-index:2; inset-inline-start:50%; inset-block-end:10px;
+  transform:translateX(-50%); box-sizing:border-box;
+  width:max-content; max-width:100%; margin:0; padding:8px 20px;
+  border:2px solid var(--arcade-mint); border-radius:2px;
+  background:var(--arcade-navy); color:var(--arcade-cream);
+  font:700 clamp(20px, 4.5vw, 28px)/1.15 var(--arcade-display);
+  text-align:center; pointer-events:none;
+}

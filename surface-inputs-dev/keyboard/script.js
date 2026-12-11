@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', async function () {
     const taskProfile = window.SurfaceInputsTypingTask ? window.SurfaceInputsTypingTask.profile(window.location, window.SurfaceInputsSingleHand) : null;
     const singleHand = taskProfile?.stage === 'single_hand' ? window.SurfaceInputsSingleHand : null;
+    const handToast = singleHand?.createHandToast(window);
     const guidedTask = singleHand ? taskProfile.stage : taskProfile ? 'hunt_peck' : 'typing';
     const openingRequired = !!(document.documentElement && document.documentElement.hasAttribute && document.documentElement.hasAttribute('data-task-instruction-pages'));
     let openingPage = null;
@@ -1902,6 +1903,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (currentPromptIndex < prompts.length - 1) {
                 currentPromptIndex++;
                 updateCurrentPrompt();
+                handToast?.showAt(currentPromptIndex);
                 inputArea.value = '';
                 capture.reset();
                 promptTimingStarted = false; // Reset timing flag for new prompt
@@ -2002,6 +2004,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             return;
         }
         resetTest();
+        if (openingStarted()) handToast?.showAt(0);
     });
 
     function endTest() {
@@ -2012,6 +2015,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         // Disable the input area so users can't type anymore
         inputArea.disabled = true;
         if (singleHand) singleHand.updateCue(document, null);
+        handToast?.hide();
 
         // Change button text
         startButton.textContent = 'Start New Test';
@@ -2029,6 +2033,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     function resetTest() {
+        handToast?.hide();
         pendingNativeCompletion = null;
         pendingBrowserCompletion = null;
         pendingHuntPeckCompletion = null;
@@ -2114,7 +2119,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                     inputArea.value = ''; capture.reset(); previousInputValue = ''; previousInputLength = 0;
                     inputArea.readOnly = false; checkAndUpdateInputAreaState();
                 },
-                focus() { if (currentMode !== 'keychord') inputArea.focus(); }
+                focus() {
+                    if (currentMode !== 'keychord') inputArea.focus();
+                    handToast?.showAt(currentPromptIndex);
+                }
             });
         } catch (error) {
             inputArea.disabled = true;

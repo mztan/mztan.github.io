@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const path = require('node:path');
-const {profile, readTrials, sampleTrials, updateCue} = require('../keyboard/single-hand-task.js');
+const {profile, readTrials, sampleTrials, updateCue, createHandToast} = require('../keyboard/single-hand-task.js');
 const profiles = require('../keyboard/typing-task.js');
 const result = require('../keyboard/single-hand-results.js');
 const flow = require('../dogfood-flow.js');
@@ -61,6 +61,28 @@ test('cue switches on prompt 6 and is hidden outside play', () => {
     updateCue(doc, selected[4]); assert.equal(cue.dataset.hand, 'left'); assert.equal(label.textContent, 'Left hand only');
     updateCue(doc, selected[5]); assert.equal(cue.dataset.hand, 'right'); assert.equal(label.textContent, 'Right hand only');
     updateCue(doc, null); assert.equal(cue.hidden, true);
+});
+
+test('large toast is triggered only at the hand boundaries and cleans up on dismissal and abort', () => {
+    const e = environment(), toast = e.doc.getElementById('single-hand-toast');
+    toast.hidden = true;
+    const reminder = createHandToast(e.win);
+    assert(toast.hidden);
+    for (const index of [1, 2, 3, 4, 6, 7, 8, 9, 10]) reminder.showAt(index);
+    assert(toast.hidden);
+    reminder.showAt(0);
+    assert.equal(toast.textContent, 'Use your left hand only');
+    assert(!toast.hidden);
+    const first = [...e.timers.keys()][0];
+    reminder.showAt(5);
+    assert.equal(toast.textContent, 'Use your right hand only');
+    assert(!e.timers.has(first));
+    e.runTimer([...e.timers.keys()][0]);
+    assert(toast.hidden);
+    reminder.showAt(5);
+    e.win.dispatchEvent({type:'dogfood-task-abort'});
+    assert(toast.hidden);
+    assert.equal(e.timers.size, 0);
 });
 
 function memory() {

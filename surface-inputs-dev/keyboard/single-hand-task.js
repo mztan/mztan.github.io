@@ -55,5 +55,25 @@
         const text = doc.getElementById('single-hand-label');
         if (text.textContent !== label) text.textContent = label;
     }
-    return {profile, readTrials, sampleTrials, updateCue};
+    function createHandToast(win) {
+        const toast = win.document.getElementById('single-hand-toast');
+        let timer = null;
+        function hide() {
+            if (timer !== null) win.clearTimeout(timer);
+            timer = null;
+            toast.hidden = true;
+        }
+        function showAt(index) {
+            const hand = handAt(index);
+            if (!hand || hand === handAt(index - 1)) return;
+            hide();
+            toast.textContent = hand === 'left' ? 'Use your left hand only' : 'Use your right hand only';
+            toast.hidden = false;
+            timer = win.setTimeout(hide, 3000);
+        }
+        win.addEventListener('dogfood-task-abort', hide);
+        win.addEventListener('pagehide', hide);
+        return {showAt, hide};
+    }
+    return {profile, readTrials, sampleTrials, updateCue, createHandToast};
 });

@@ -36,9 +36,9 @@ async function check(browser,native,width,height) {
  try {
    await page.goto(origin+env+'keyboard/index.html?dogfood='+runId+'&task=hunt-and-peck');
    await page.waitForURL(/task=single-hand/);
-   const start=page.locator('#task-instructions-start'),input=page.locator('#input-area'),cue=page.locator('#single-hand-cue');
+   const start=page.locator('#task-instructions-start'),input=page.locator('#input-area'),cue=page.locator('#single-hand-cue'),toast=page.locator('#single-hand-toast');
    await start.waitFor({state:'visible'});assert.match(await page.locator('#task-instructions').innerText(),/first five prompts.*left hand.*right hand/s);
-   assert(await input.isHidden());assert.equal(frames.length,0);assert.equal(posts.length,0);
+   assert(await input.isHidden());assert(await toast.isHidden());assert.equal(frames.length,0);assert.equal(posts.length,0);
    if(native)await page.waitForFunction(()=>SurfaceInputsTransport.getCapabilityState()==='v2');
    await start.click();await input.waitFor({state:'visible'});
    for(const [index,trial] of order.entries()){
@@ -46,22 +46,28 @@ async function check(browser,native,width,height) {
      assert.equal(await cue.innerText(),trial.hand==='left'?'Left hand only':'Right hand only');
      assert.equal(await page.locator('#sample-text').innerText(),trial.text);
      assert.equal(await page.locator('#current-prompt').innerText(),String(index+1));
-     if(process.env.ARCADE_FIXTURE_CAPTURE_DIR && native && [0,5].includes(index)) {
-       await page.locator('.test-container').screenshot({path:path.join(process.env.ARCADE_FIXTURE_CAPTURE_DIR,`single-hand-${trial.hand}.png`)});
-     }
+     if([0,5].includes(index)) {
+       assert(await toast.isVisible());
+       assert.equal(await toast.innerText(),`Use your ${trial.hand} hand only`);
+       const bounds=await toast.evaluate(el=>({toast:el.getBoundingClientRect().toJSON(),prompt:document.getElementById('sample-text').getBoundingClientRect().toJSON(),pointerEvents:getComputedStyle(el).pointerEvents,font:parseFloat(getComputedStyle(el).fontSize),focused:document.activeElement.id}));
+       assert(bounds.toast.left>=0 && bounds.toast.right<=width && bounds.toast.top>=0 && bounds.toast.bottom<=bounds.prompt.top);
+       assert.equal(bounds.pointerEvents,'none');assert(bounds.font>=20);assert.equal(bounds.focused,'input-area');
+       if(process.env.ARCADE_FIXTURE_CAPTURE_DIR && native) await page.locator('.container').screenshot({path:path.join(process.env.ARCADE_FIXTURE_CAPTURE_DIR,`single-hand-${trial.hand}.png`)});
+       if(index===0)await toast.waitFor({state:'hidden',timeout:4500});
+     } else if(index<5) assert(await toast.isHidden());
      const layout=await page.evaluate(()=>({w:document.scrollingElement.scrollWidth,h:document.scrollingElement.scrollHeight,fit:document.getElementById('input-area').getBoundingClientRect().bottom<=innerHeight}));
      assert.deepEqual(layout,{w:width,h:height,fit:true});
      await input.pressSequentially(trial.text);await input.press('Enter');
      if(index<9 && (await page.locator('#current-prompt').innerText())===String(index+1)) throw new Error(JSON.stringify({errors, frames:frames.map(x=>x.type), alerts:await page.locator('#si-transport-status,#dogfood-status').allInnerTexts(), input:await input.evaluate(e=>({n:e.value.length,disabled:e.disabled,readOnly:e.readOnly,placeholder:e.placeholder})), phase:await page.evaluate(()=>SurfaceInputsDogfood.phase('single_hand'))}));
    }
-   await page.locator('#post-task-feedback').waitFor({state:'visible'});assert(await cue.isHidden());assert(await input.isDisabled());
+   await page.locator('#post-task-feedback').waitFor({state:'visible'});assert(await cue.isHidden());assert(await toast.isHidden());assert(await input.isDisabled());
    if(native)await page.waitForFunction(()=>SurfaceInputsTransport.pendingCount()===0);
-   await page.reload();await page.locator('#post-task-feedback').waitFor({state:'visible'});assert(await start.isHidden());
+   await page.reload();await page.locator('#post-task-feedback').waitFor({state:'visible'});assert(await start.isHidden());assert(await toast.isHidden());
    if(native)await page.waitForFunction(()=>SurfaceInputsTransport.getCapabilityState()==='v2');
    await page.locator('input[name=feedback-ease][value="4"]').check();
    await page.locator('#feedback-comment').fill('Synthetic single-hand feedback.');await page.locator('#feedback-save').click();
    await page.waitForURL(/touchpad\/menu\.html/);await page.locator('#task-instructions-start').waitFor({state:'visible'});
-   assert(await page.locator('#post-task-feedback').isHidden());assert.equal(await page.locator('#single-hand-cue,#input-area').count(),0);
+   assert(await page.locator('#post-task-feedback').isHidden());assert.equal(await page.locator('#single-hand-cue,#single-hand-toast,#input-area').count(),0);
    assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
    if(native){
      const keyboard=frames.filter(m=>m.type==='keyboard'),results=frames.filter(m=>m.event_name==='uxr_result'),feedback=frames.filter(m=>m.event_name==='feedback_submitted');
